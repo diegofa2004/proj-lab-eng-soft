@@ -98,10 +98,20 @@ export type UserProfile = {
   profile_background: ProfileBackgroundId | null;
   profile_avatar: ProfileAvatarId | null;
   is_admin: boolean;
+  has_published_book: boolean;
   pontos_leitura: number;
   id_nivel: number | null;
   nivel: string | null;
+  numero_nivel: number;
+  tempo_leitura_segundos: number;
+  asset_requirements: {
+    rings: Record<string, number>;
+    backgrounds: Record<string, number>;
+    avatars: Record<string, number>;
+  };
+  premium_assets: { rings: string[]; backgrounds: string[]; avatars: string[] };
   is_premium: boolean;
+  can_subscribe: boolean;
   pode_publicar: boolean;
   onboarding_generos_concluido?: boolean;
 };
@@ -115,7 +125,7 @@ export type ProfileEditPayload = {
   profile_avatar?: ProfileAvatarId | null;
 };
 
-export type PointMovementReason = "leitura" | "inatividade" | "ajuste";
+export type PointMovementReason = "leitura" | "tempo_leitura" | "inatividade" | "ajuste";
 
 export type PointMovement = {
   id_movimento: number;

@@ -14,19 +14,16 @@ import FavoriteButton from "@/components/books/favorite-button";
 
 type BookResultCardProps = {
   book: BookSearchResult;
+  recommendationReason?: string;
   isFavorite?: boolean;
   showFavoriteButton?: boolean;
 };
 
 const MAX_VISIBLE_GENRES = 3;
 
-function getPublicationYear(dateString: string): string | null {
-  const parsed = new Date(dateString);
-  return Number.isNaN(parsed.getTime()) ? null : String(parsed.getUTCFullYear());
-}
-
 export default function BookResultCard({
   book,
+  recommendationReason,
   isFavorite = false,
   showFavoriteButton = false,
 }: BookResultCardProps) {
@@ -34,7 +31,6 @@ export default function BookResultCard({
   const genres = book.generos_canonicos ?? [];
   const visibleGenres = genres.slice(0, MAX_VISIBLE_GENRES);
   const hiddenGenreCount = genres.length - visibleGenres.length;
-  const publicationYear = getPublicationYear(book.data_publicacao);
   const sourceLabel = book.origem === "catalogo" ? "Official Catalog" : "Community Publication";
 
   const averageRating = getBookAverageRating(book);
@@ -43,7 +39,7 @@ export default function BookResultCard({
   const hasRating = averageRating > 0 || reviewCount > 0;
 
   return (
-    <li className="relative">
+    <li className="relative min-w-0">
       <Link
         className={`group flex h-full gap-5 p-5 ${card} ${cardInteractive}`}
         href={`/books/${book.id_livro}`}
@@ -55,7 +51,7 @@ export default function BookResultCard({
               className="object-cover"
               fill
               sizes="96px"
-              src={`/api/books/${book.id_livro}/cover`}
+              src={`/api/books/${book.id_livro}/cover?access=2`}
               unoptimized
             />
           </div>
@@ -119,6 +115,12 @@ export default function BookResultCard({
             ) : null}
           </div>
 
+          {recommendationReason ? (
+            <p className="mt-2 w-fit rounded-full bg-[#D9E1F1] px-3 py-1 font-mono text-[10px] text-[#1E2E4F]">
+              {recommendationReason}
+            </p>
+          ) : null}
+
           <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-black/65 sm:text-sm">
             {book.descricao.trim() || "No description provided for this book."}
           </p>
@@ -142,7 +144,6 @@ export default function BookResultCard({
           ) : null}
 
           <p className="mt-auto pt-3 font-mono text-[11px] text-[#556B45]">
-            {publicationYear ? `${publicationYear} · ` : ""}
             {book.total_paginas} reading pages
           </p>
         </div>

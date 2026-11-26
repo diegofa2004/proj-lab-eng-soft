@@ -15,7 +15,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
   const isLogin = mode === "login";
 
   return (
-    <div className={pageBody}>
+    <div className={`${pageBody} livrusp-auth-shell`}>
       <div className={pageContainer}>
         <SiteHeader currentUser={null} />
 

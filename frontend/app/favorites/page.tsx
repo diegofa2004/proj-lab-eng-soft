@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getFavoriteBooks, getOptionalCurrentUser } from "@/app/lib/books";
 import { GUEST_NAV_LINKS, SIGNED_NAV_LINKS } from "@/app/lib/navigation";
 import { card, pageBody, pageContainer } from "@/app/lib/ui";
-import BookResultCard from "@/components/books/book-result-card";
+import BookCoverCard from "@/components/books/book-cover-card";
+import FavoriteButton from "@/components/books/favorite-button";
 import SiteFooter from "@/components/layout/site-footer";
 import SiteHeader from "@/components/layout/site-header";
 
@@ -26,7 +27,7 @@ export default async function FavoritesPage() {
         <SiteHeader activeHref="/favorites" currentUser={currentUser} />
 
         <main className="space-y-8 pt-4 pb-16 sm:pt-8 sm:pb-20">
-          <div>
+          <div className="livrusp-unframed livrusp-theme-heading">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#556B45]">
               Your shelf
             </p>
@@ -46,27 +47,18 @@ export default async function FavoritesPage() {
               <p className="mt-3 text-sm leading-relaxed text-black/65">{result.detail}</p>
             </section>
           ) : result.books.length > 0 ? (
-            <section aria-labelledby="favorites-heading" className="space-y-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-black/10 pb-4">
-                <h2
-                  className="font-serif text-3xl font-normal tracking-tight text-black sm:text-4xl"
-                  id="favorites-heading"
-                >
-                  Saved books
-                </h2>
-                <p aria-live="polite" className="font-mono text-xs text-[#556B45]">
-                  {result.books.length} {result.books.length === 1 ? "favorite" : "favorites"}
-                </p>
-              </div>
-
-              <ul className="grid gap-5 sm:grid-cols-2">
+            <section aria-label="Favorite books" className="livrusp-book-shelf livrusp-unframed min-w-0">
+              <ul className="flex flex-wrap gap-6 sm:gap-8">
                 {result.books.map((book) => (
-                  <BookResultCard
-                    book={book}
-                    isFavorite
-                    key={book.id_livro}
-                    showFavoriteButton
-                  />
+                  <li className="relative max-w-full" key={book.id_livro}>
+                    <BookCoverCard book={book} />
+                    <FavoriteButton
+                      bookId={book.id_livro}
+                      className="absolute right-5 top-5 z-20"
+                      initialIsFavorite
+                      variant="icon"
+                    />
+                  </li>
                 ))}
               </ul>
             </section>

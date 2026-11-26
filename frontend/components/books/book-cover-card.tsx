@@ -29,7 +29,7 @@ export default function BookCoverCard({
 
   return (
     <Link
-      className={`group flex w-[182px] shrink-0 flex-col ${card} ${cardInteractive} p-3 sm:w-[210px] sm:p-4`}
+      className={`group flex w-[182px] max-w-full shrink-0 flex-col ${card} ${cardInteractive} p-3 sm:w-[210px] sm:p-4`}
       href={`/books/${book.id_livro}`}
     >
       <div className="relative flex aspect-[2/3] w-full shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-black/20 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-4 text-white shadow-sm">
@@ -40,7 +40,7 @@ export default function BookCoverCard({
               className="object-cover transition duration-300 group-hover:scale-[1.02]"
               fill
               sizes="(max-width: 640px) 158px, 178px"
-              src={`/api/books/${book.id_livro}/cover`}
+              src={`/api/books/${book.id_livro}/cover?access=2`}
               unoptimized
             />
             {effectiveBadgeText ? (

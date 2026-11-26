@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -9,6 +10,9 @@ import HeroBookStack from "@/components/home/hero-book-stack";
 import SiteFooter from "@/components/layout/site-footer";
 import SiteHeader from "@/components/layout/site-header";
 import ForYouHomePage from "@/components/home/for-you-home-page";
+import princeCover from "@/public/book-covers/o-pequeno-principe.jpg";
+import fahrenheitCover from "@/public/book-covers/fahrenheit-451.jpg";
+import testamentsCover from "@/public/book-covers/the-testaments.jpg";
 
 type BenefitItem = {
   title: string;
@@ -32,8 +36,7 @@ const BENEFITS: BenefitItem[] = [
         strokeWidth="1.8"
         viewBox="0 0 24 24"
       >
-        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        <path d="M12 7c-2-2-5-2.5-9-2v13c4-.5 7 0 9 2m0-13c2-2 5-2.5 9-2v13c-4-.5-7 0-9 2m0-13v13" />
       </svg>
     ),
   },
@@ -52,9 +55,8 @@ const BENEFITS: BenefitItem[] = [
         strokeWidth="1.8"
         viewBox="0 0 24 24"
       >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M2 12h20" />
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1" />
       </svg>
     ),
   },
@@ -73,10 +75,8 @@ const BENEFITS: BenefitItem[] = [
         strokeWidth="1.8"
         viewBox="0 0 24 24"
       >
-        <circle cx="9" cy="7" r="4" />
-        <path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        <path d="M21 21v-2a4 4 0 0 0-3-3.85" />
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m16 16 4 4" />
       </svg>
     ),
   },
@@ -95,8 +95,7 @@ const BENEFITS: BenefitItem[] = [
         strokeWidth="1.8"
         viewBox="0 0 24 24"
       >
-        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-        <polyline points="17 6 23 6 23 12" />
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
       </svg>
     ),
   },
@@ -105,8 +104,8 @@ const BENEFITS: BenefitItem[] = [
 const STEPS = [
   {
     number: "01",
-    title: "Get Started",
-    description: "With our intuitive setup, you’re up and running in minutes.",
+    title: "Create your account",
+    description: "Join LivrUSP and make a reading space of your own.",
   },
   {
     number: "02",
@@ -115,8 +114,8 @@ const STEPS = [
   },
   {
     number: "03",
-    title: "Read",
-    description: "Choose any book from our library.",
+    title: "Start reading",
+    description: "Open a book, pick up where you left off, and share what you think.",
   },
 ];
 
@@ -149,27 +148,27 @@ export default async function Home() {
           </section>
 
           {/* Benefits Section */}
-          <section className="border-b border-black/10 py-16 sm:py-24">
-            <p className="font-mono text-[11px] tracking-wider text-[#556B45]">
-              Benefits
+          <section className="border-b border-[#1E2E4F]/15 py-14 sm:py-20">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#556B45]">
+              A place for readers
             </p>
 
             <h2 className="mt-6 font-serif text-4xl font-normal tracking-tight text-black sm:text-5xl md:text-6xl">
               Read. Review. Publish.
             </h2>
 
-            <p className="mt-5 text-sm text-black/60 sm:text-base">
-              You can do it all in one place.
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-black/65 sm:text-base">
+              Everything you love about books, in one place.
             </p>
 
-            <div className="mt-16 grid grid-cols-1 gap-10 border-t border-black/10 pt-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            <div className="mt-10 grid grid-cols-1 gap-x-8 gap-y-9 border-t border-[#1E2E4F]/15 pt-9 sm:grid-cols-2 lg:grid-cols-4">
               {BENEFITS.map((benefit) => (
                 <div key={benefit.title} className="flex flex-col">
-                  <div className="mb-5">{benefit.icon}</div>
-                  <h3 className="font-serif text-lg font-normal text-black sm:text-xl">
+                  <div className="mb-5 grid h-11 w-11 place-items-center rounded-2xl bg-[#E6EBF5]/75 text-[#1E2E4F]">{benefit.icon}</div>
+                  <h3 className="font-serif text-xl font-normal text-black">
                     {benefit.title}
                   </h3>
-                  <p className="mt-3 text-xs leading-relaxed text-black/55 sm:text-sm">
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-black/65">
                     {benefit.description}
                   </p>
                 </div>
@@ -177,31 +176,61 @@ export default async function Home() {
             </div>
           </section>
 
-          {/* Map Your Favorite Authors Section */}
-          <section className="border-b border-black/10 py-20 sm:py-28">
-            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-              <h2 className="font-serif text-4xl leading-tight font-normal tracking-tight text-black sm:text-5xl md:text-[3.5rem]">
-                Map Your Favorite Authors, Series and Genres.
+          {/* An illustrative shelf, using the same covers as the hero. */}
+          <section className="grid items-center gap-10 border-b border-[#1E2E4F]/15 py-16 sm:py-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+            <div>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#556B45]">Make it yours</p>
+              <h2 className="mt-5 max-w-md font-serif text-4xl leading-tight font-normal tracking-tight text-black sm:text-5xl">
+                A shelf for every story.
               </h2>
-
-              <Link
-                className="shrink-0 rounded-full bg-[#1E2E4F] px-7 py-3.5 text-xs font-semibold text-white transition hover:bg-[#15223B] sm:text-sm"
-                href="/books"
-              >
-                Discover More
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-black/65 sm:text-base">
+                Keep track of what you’re reading, save books for later, and come back to the stories you love.
+              </p>
+              <Link className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#1E2E4F] px-6 py-3 text-sm font-semibold text-[#1E2E4F] transition hover:bg-[#1E2E4F] hover:text-white" href="/books">
+                Explore the catalog <span aria-hidden="true">↗</span>
               </Link>
             </div>
 
-            <div className="mt-16 grid grid-cols-1 gap-12 border-t border-black/10 pt-12 sm:grid-cols-3 sm:gap-8">
+            <div aria-label="An example of a personal bookshelf" className="overflow-hidden rounded-[28px] bg-[#1E2E4F] p-5 shadow-[0_18px_45px_rgba(30,46,79,0.15)] sm:p-8">
+              <div className="flex items-end justify-between gap-4 border-b border-white/20 pb-5">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B5C9E9]">A space for your books</p>
+                  <h3 className="mt-2 font-serif text-2xl font-normal text-white sm:text-3xl">Your reading shelf.</h3>
+                </div>
+                <span className="hidden rounded-full border border-white/20 px-3 py-1 font-mono text-[10px] text-[#D9E1F1] sm:inline-flex">A little inspiration</span>
+              </div>
+              <div aria-hidden="true" className="mt-6 grid grid-cols-3 items-end gap-3 sm:gap-5">
+                {[princeCover, testamentsCover, fahrenheitCover].map((cover) => (
+                  <div key={cover.src} className="relative aspect-[2/3] overflow-hidden rounded-md bg-[#D9E1F1] shadow-[0_8px_20px_rgba(0,0,0,0.22)]">
+                    <Image alt="" className="object-cover" fill sizes="(max-width: 640px) 25vw, 180px" src={cover} />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2 font-mono text-[10px] text-[#E6EBF5]">
+                <span className="rounded-full border border-white/20 px-3 py-1.5">Currently reading</span>
+                <span className="rounded-full border border-white/20 px-3 py-1.5">Saved for later</span>
+                <span className="rounded-full border border-white/20 px-3 py-1.5">Favorites</span>
+              </div>
+            </div>
+          </section>
+
+          {/* How it works */}
+          <section className="border-b border-[#1E2E4F]/15 py-16 sm:py-24">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#556B45]">How it works</p>
+            <h2 className="mt-5 max-w-3xl font-serif text-4xl leading-tight font-normal tracking-tight text-black sm:text-5xl">
+              Your next chapter starts here.
+            </h2>
+
+            <div className="mt-10 grid grid-cols-1 gap-9 border-t border-[#1E2E4F]/15 pt-9 sm:grid-cols-3 sm:gap-8">
               {STEPS.map((step) => (
                 <div key={step.number} className="flex flex-col">
-                  <span className="font-serif text-6xl leading-none font-normal text-black/40 sm:text-7xl md:text-8xl">
+                  <span className="font-serif text-6xl leading-none font-normal text-[#58779F] sm:text-7xl">
                     {step.number}
                   </span>
-                  <h3 className="mt-8 font-serif text-lg font-normal text-black sm:text-xl">
+                  <h3 className="mt-5 font-serif text-xl font-normal text-black">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 max-w-xs text-xs leading-relaxed text-black/55 sm:text-sm">
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-black/65">
                     {step.description}
                   </p>
                 </div>
@@ -210,24 +239,23 @@ export default async function Home() {
           </section>
 
           {/* CTA Section */}
-          <section className="border-b border-black/10 py-24 text-center sm:py-32">
+          <section className="livrusp-dark-panel my-16 overflow-hidden rounded-[28px] bg-[#1E2E4F] px-6 py-14 text-center sm:my-24 sm:px-12 sm:py-20">
             <div className="mx-auto max-w-2xl">
-              <h2 className="font-serif text-4xl font-normal tracking-tight text-black sm:text-5xl md:text-6xl">
-                Get started with livrUSP
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B5C9E9]">Your next read awaits</p>
+              <h2 className="mt-5 font-serif text-4xl font-normal tracking-tight text-white sm:text-5xl md:text-6xl">
+                Start your story with livrUSP.
               </h2>
 
-              <p className="mt-5 text-xs leading-relaxed text-black/55 sm:text-sm">
-                Read, review, publish.
-                <br />
-                Sign up now to immediately start earning points.
+              <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-[#D9E1F1] sm:text-base">
+                Find your next favorite book and make a little room for reading every day.
               </p>
 
               <div className="mt-9 flex justify-center">
                 <Link
-                  className="inline-flex w-full max-w-xl items-center justify-center gap-1 rounded-full bg-[#1E2E4F] px-8 py-3.5 text-xs font-semibold text-white transition hover:bg-[#15223B] sm:text-sm"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#E6EBF5] px-8 py-3.5 text-sm font-semibold text-[#1E2E4F] transition hover:bg-white"
                   href="/signup"
                 >
-                  <span>Sign up</span>
+                  <span>Create your account</span>
                   <span aria-hidden="true">↗</span>
                 </Link>
               </div>
@@ -235,7 +263,7 @@ export default async function Home() {
           </section>
         </main>
 
-        <SiteFooter links={GUEST_NAV_LINKS} />
+        <SiteFooter className="!rounded-none !px-0 !py-8" links={GUEST_NAV_LINKS} />
       </div>
     </div>
   );

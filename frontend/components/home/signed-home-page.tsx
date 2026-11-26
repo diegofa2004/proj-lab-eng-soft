@@ -79,6 +79,8 @@ function BookShelfSection({
   title,
   books,
   emptyLabel,
+  emptyHref = "/books",
+  emptyAction = "Browse books",
   badgesByBookId,
   reviewsByBookId,
 }: {
@@ -86,14 +88,18 @@ function BookShelfSection({
   title: string;
   books: BookSearchResult[];
   emptyLabel: string;
+  emptyHref?: string;
+  emptyAction?: string;
   badgesByBookId?: Map<number, string>;
   reviewsByBookId?: Map<number, Review>;
 }) {
   return (
-    <section className="py-10 sm:py-14" id={id}>
-      <h2 className="font-serif text-4xl font-normal tracking-tight text-black sm:text-5xl md:text-6xl">
-        {title}
-      </h2>
+    <section className="livrusp-book-shelf livrusp-unframed py-10 sm:py-14" id={id}>
+      <div className="livrusp-theme-heading w-fit max-w-full">
+        <h2 className="font-serif text-4xl font-normal tracking-tight text-black sm:text-5xl md:text-6xl">
+          {title}
+        </h2>
+      </div>
 
       {books.length > 0 ? (
         <div className="mt-8 flex flex-wrap gap-6 sm:mt-10 sm:gap-8">
@@ -116,7 +122,7 @@ function BookShelfSection({
         <div className="mt-8 sm:mt-10">
           <Link
             className={`group flex w-fit ${card} ${cardInteractive} p-5`}
-            href="/books"
+            href={emptyHref}
           >
             <div className="flex aspect-[2/3] w-[150px] flex-col justify-between rounded-lg border border-dashed border-black/25 bg-white/60 p-4 text-left sm:w-[185px] sm:p-5">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#556B45]">
@@ -126,7 +132,7 @@ function BookShelfSection({
                 {emptyLabel}
               </p>
               <span className="text-xs font-semibold text-[#1E2E4F] group-hover:underline">
-                Browse books →
+                {emptyAction} →
               </span>
             </div>
           </Link>
@@ -203,6 +209,8 @@ export default function SignedHomePage({
           <BookShelfSection
             books={data.myStories}
             emptyLabel="No stories published by you yet."
+            emptyHref="/write"
+            emptyAction="Start writing"
             id="my-stories"
             title="My stories"
           />

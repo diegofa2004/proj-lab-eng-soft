@@ -4,11 +4,11 @@ export const pageBody =
 export const pageContainer = "mx-auto w-[min(85%,1200px)] max-sm:w-full max-sm:px-4";
 
 export const card =
-  "rounded-[24px] border border-black/10 bg-[#E6EBF5]/90 shadow-xs backdrop-blur-xs";
+  "livrusp-card rounded-[24px] border border-black/10 bg-[#E6EBF5]/90 shadow-xs backdrop-blur-xs";
 
-export const cardInset = "rounded-2xl border border-black/10 bg-white/70";
+export const cardInset = "livrusp-card-inset rounded-2xl border border-black/10 bg-white/70";
 
-export const cardInsetMuted = "rounded-2xl border border-black/10 bg-[#D9E1F1]/60";
+export const cardInsetMuted = "livrusp-card-inset rounded-2xl border border-black/10 bg-[#D9E1F1]/60";
 
 export const cardInteractive =
   "transition duration-200 hover:-translate-y-0.5 hover:border-[#1E2E4F]/40 hover:bg-white/90 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2E4F]";

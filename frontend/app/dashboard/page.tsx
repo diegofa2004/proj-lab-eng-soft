@@ -69,7 +69,7 @@ export default async function DashboardPage() {
         <SiteHeader activeHref="/dashboard" currentUser={user} />
 
         <main className="space-y-10 pt-4 pb-16 sm:pt-8 sm:pb-20">
-          <div>
+          <div className="livrusp-unframed livrusp-theme-heading">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#556B45]">
               Reading activity
             </p>

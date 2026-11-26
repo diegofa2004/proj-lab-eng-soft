@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { cookies } from "next/headers";
 import type { CSSProperties } from "react";
 import { getOptionalCurrentUser } from "@/app/lib/books";
 import { getProfileBackground } from "@/app/lib/profile-utils";
@@ -28,6 +29,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const currentUser = await getOptionalCurrentUser();
+  const displayMode = currentUser && (await cookies()).get(`livrusp_display_mode_${currentUser.id}`)?.value === "dark" ? "dark" : "light";
   const background = getProfileBackground(currentUser?.profile_background);
   const bodyStyle = background
     ? ({ "--livrusp-background-image": `url("${background.src}")` } as CSSProperties)
@@ -40,6 +42,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body
         className="min-h-full flex flex-col"
+        data-livrusp-background={background ? "custom" : undefined}
+        data-livrusp-theme={background?.id ?? "default"}
+        data-livrusp-mode={displayMode}
         style={bodyStyle}
         suppressHydrationWarning
       >

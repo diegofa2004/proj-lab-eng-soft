@@ -21,16 +21,284 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* A future user-selected background only needs to set --livrusp-background-image. */
 .livrusp-page-shell {
   background-color: var(--livrusp-page-background);
-  background-image:
-    linear-gradient(rgb(217 225 241 / 52%), rgb(217 225 241 / 52%)),
-    var(--livrusp-background-image);
+  background-image: var(--livrusp-background-image);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
   background-attachment: fixed;
+}
+
+.livrusp-auth-shell {
+  background-image: none;
+}
+
+.livrusp-display-toggle {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  align-self: center;
+  place-items: center;
+  border: 1px solid rgb(30 46 79 / 18%);
+  border-radius: 999px;
+  background: rgb(235 240 249 / 95%);
+  color: #1e2e4f;
+  box-shadow: 0 3px 14px rgb(13 25 49 / 15%);
+  transition: transform 160ms, background-color 160ms;
+}
+
+.livrusp-display-toggle:hover { transform: translateY(-2px); }
+.livrusp-display-toggle:focus-visible { outline: 3px solid #7fa2cf; outline-offset: 3px; }
+.livrusp-display-toggle svg { width: 20px; height: 20px; }
+
+.livrusp-reader-mode-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgb(30 46 79 / 20%);
+  border-radius: 999px;
+  padding: 7px 12px;
+  color: #1e2e4f;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.livrusp-reader-mode-button:hover { background: #e6ebf5; }
+.livrusp-reader-mode-button:focus-visible { outline: 3px solid #7fa2cf; outline-offset: 2px; }
+.livrusp-reader-mode-button span:first-child { font-size: 1.1rem; line-height: 1; }
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel,
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-loading {
+  background-color: #16243a;
+  color: #eef3fb;
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%), inset 0 0 0 1px rgb(190 208 239 / 20%);
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel :is([class~="text-[#1E2E4F]"], [class~="text-slate-600"], [class~="text-slate-700"]) {
+  color: #d7e4f8;
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel :is(button, select) {
+  border-color: rgb(190 208 239 / 35%);
+  color: #eef3fb;
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel button:hover:not(:disabled) {
+  background-color: #314766;
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-panel select {
+  background-color: #253855;
+  color-scheme: dark;
+}
+
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-progress { background-color: #3b4f6e; }
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-progress-fill { background-color: #aac5f0; }
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-save-status { color: #c4d3e9; }
+.livrusp-reader[data-reader-mode="dark"] .livrusp-reader-loading [role="alert"] { color: #ffb4ab; }
+
+/* Each backdrop has its own ink, accent, and soft contrast treatment. */
+body[data-livrusp-theme="editorial-paper"] {
+  --livrusp-theme-ink: #182946;
+  --livrusp-theme-accent: #435d4d;
+  --livrusp-theme-glow: 247 245 237;
+  --livrusp-theme-glow-opacity: .68;
+}
+body[data-livrusp-theme="abstract-pages"] {
+  --livrusp-theme-ink: #1e315b;
+  --livrusp-theme-accent: #46599a;
+  --livrusp-theme-glow: 238 242 255;
+  --livrusp-theme-glow-opacity: .72;
+}
+body[data-livrusp-theme="dark-library"] {
+  --livrusp-theme-ink: #f3f6ff;
+  --livrusp-theme-accent: #bdd0fa;
+  --livrusp-theme-glow: 10 24 49;
+  --livrusp-theme-glow-opacity: .78;
+}
+body[data-livrusp-theme="cosmic-library"] {
+  --livrusp-theme-ink: #f5f2ff;
+  --livrusp-theme-accent: #d9caff;
+  --livrusp-theme-glow: 13 17 47;
+  --livrusp-theme-glow-opacity: .82;
+}
+body[data-livrusp-theme="literary-watercolor"] {
+  --livrusp-theme-ink: #203d3d;
+  --livrusp-theme-accent: #426c5c;
+  --livrusp-theme-glow: 250 247 236;
+  --livrusp-theme-glow-opacity: .75;
+}
+body[data-livrusp-theme="noir-detective"] {
+  --livrusp-theme-ink: #fff5e4;
+  --livrusp-theme-accent: #f4c986;
+  --livrusp-theme-glow: 15 19 25;
+  --livrusp-theme-glow-opacity: .85;
+}
+body[data-livrusp-theme="romance"] {
+  --livrusp-theme-ink: #fff3ed;
+  --livrusp-theme-accent: #f5c2bf;
+  --livrusp-theme-glow: 38 20 37;
+  --livrusp-theme-glow-opacity: .82;
+}
+body[data-livrusp-theme="academic-education"] {
+  --livrusp-theme-ink: #112d40;
+  --livrusp-theme-accent: #315d57;
+  --livrusp-theme-glow: 233 244 239;
+  --livrusp-theme-glow-opacity: .82;
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 20px 24px;
+  border-color: transparent;
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -20px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 35% 50%, rgb(var(--livrusp-theme-glow) / var(--livrusp-theme-glow-opacity)) 0%, transparent 75%);
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-heading :is(h1, h2, h3, p, .livrusp-theme-link) {
+  color: var(--livrusp-theme-ink);
+  text-shadow: 0 1px 3px rgb(var(--livrusp-theme-glow) / 85%);
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-heading p:first-child {
+  color: var(--livrusp-theme-accent);
+  font-weight: 600;
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main {
+  padding-top: clamp(40px, 7vw, 88px);
+}
+
+/* Separate reading surfaces let the selected artwork show between sections. */
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid),
+body[data-livrusp-background="custom"] .livrusp-admin-content > :is(div, nav, section, main),
+body[data-livrusp-background="custom"] .livrusp-local-surface,
+body[data-livrusp-background="custom"] .livrusp-themed-surface {
+  position: relative;
+  isolation: isolate;
+  padding: 16px;
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid)::before,
+body[data-livrusp-background="custom"] .livrusp-admin-content > :is(div, nav, section, main)::before,
+body[data-livrusp-background="custom"] .livrusp-local-surface::before,
+body[data-livrusp-background="custom"] .livrusp-themed-surface::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  background-color: rgb(235 240 249 / 94%);
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 22px;
+  box-shadow: 0 12px 36px rgb(13 25 49 / 16%);
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid) + :is(section, div, form, nav, header, article),
+body[data-livrusp-background="custom"] .livrusp-admin-content > :is(div, nav, section, main) + :is(div, nav, section, main) {
+  margin-top: 24px;
+}
+
+@media (min-width: 640px) {
+  body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid),
+  body[data-livrusp-background="custom"] .livrusp-admin-content > :is(div, nav, section, main),
+  body[data-livrusp-background="custom"] .livrusp-local-surface,
+  body[data-livrusp-background="custom"] .livrusp-themed-surface {
+    padding: 20px 24px;
+  }
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-tile {
+  background-color: rgb(235 240 249 / 94%);
+}
+
+body[data-livrusp-background="custom"] .livrusp-theme-tile[aria-current="true"] {
+  background-color: #d9e1f1;
+}
+
+/* A shelf grows with its cards and wraps when it reaches the container edge. */
+.livrusp-book-shelf {
+  width: fit-content;
+  min-width: min(100%, 16rem);
+  max-width: 100%;
+}
+
+.livrusp-book-shelf .livrusp-card {
+  max-width: 100%;
+}
+
+body[data-livrusp-background="custom"] .livrusp-book-shelf .livrusp-theme-heading {
+  padding: 0;
+}
+
+/* Keep the feed's contents inset in both display modes and constrain its rails. */
+.livrusp-feed-section {
+  min-width: 0;
+  padding-inline: 20px;
+}
+
+@media (min-width: 640px) {
+  .livrusp-feed-section { padding-inline: 32px; }
+}
+
+@media (min-width: 1024px) {
+  body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid) {
+    padding-inline: 32px;
+  }
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-header {
+  position: relative;
+  z-index: 10;
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-logo img {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 95%))
+    drop-shadow(0 2px 5px rgb(255 255 255 / 70%));
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-profile-menu > summary {
+  background-color: transparent;
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-profile-menu > summary:hover {
+  background-color: transparent;
+  transform: translateY(-1px);
+}
+
+body[data-livrusp-background="custom"] .livrusp-profile-name {
+  text-shadow: 0 0 3px white, 0 0 6px white, 0 1px 8px white;
+}
+
+body:is([data-livrusp-theme="dark-library"], [data-livrusp-theme="cosmic-library"], [data-livrusp-theme="noir-detective"], [data-livrusp-theme="romance"]) .livrusp-profile-name {
+  color: var(--livrusp-theme-ink);
+  text-shadow: 0 1px 3px #101827, 0 0 8px #101827;
+}
+
+body[data-livrusp-background="custom"] .livrusp-profile-menu > summary > span:first-child {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 90%))
+    drop-shadow(0 2px 3px rgb(13 25 49 / 45%));
+}
+
+body[data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-footer {
+  margin-top: 24px;
+  margin-bottom: 24px;
+  padding: 28px clamp(20px, 3.4vw, 48px);
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 24px;
+  background-color: rgb(235 240 249 / 94%);
+  box-shadow: 0 12px 36px rgb(13 25 49 / 15%);
 }
 
 /* Shared visual scale for the app's single-column content pages. */
@@ -47,4 +315,154 @@ body {
 .app-page-proportions h3 {
   font-size: clamp(1.25rem, 2vw, 1.375rem);
   line-height: 1.15;
+}
+
+/* Display mode changes the reading surfaces, leaving profile artwork untouched. */
+body[data-livrusp-mode="dark"] .livrusp-display-toggle {
+  color: #f4f7ff;
+  border-color: rgb(190 208 239 / 35%);
+  background: #273c5d;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-open-library {
+  color: #fff;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) {
+  color: #eef3fc;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) > div > main {
+  color: #eef3fc;
+}
+
+body[data-livrusp-mode="dark"]:not([data-livrusp-background="custom"]) .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid),
+body[data-livrusp-mode="dark"]:not([data-livrusp-background="custom"]) .livrusp-admin-content > :is(div, nav, section, main),
+body[data-livrusp-mode="dark"]:not([data-livrusp-background="custom"]) .livrusp-local-surface {
+  background-color: #19273e;
+  box-shadow: inset 0 0 0 1px rgb(190 208 239 / 22%);
+  border-radius: 22px;
+}
+
+body[data-livrusp-mode="dark"][data-livrusp-background="custom"] .livrusp-page-shell:not(.livrusp-auth-shell) > div > main > :is(section, div, form, nav, header, article):not(.livrusp-unframed):not(.livrusp-dark-panel):not(.grid)::before,
+body[data-livrusp-mode="dark"][data-livrusp-background="custom"] .livrusp-admin-content > :is(div, nav, section, main)::before,
+body[data-livrusp-mode="dark"][data-livrusp-background="custom"] .livrusp-local-surface::before,
+body[data-livrusp-mode="dark"][data-livrusp-background="custom"] .livrusp-themed-surface::before {
+  background-color: rgb(25 39 62 / 96%);
+  border-color: rgb(190 208 239 / 22%);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) .livrusp-card,
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) .livrusp-card-inset,
+body[data-livrusp-mode="dark"] .livrusp-theme-tile {
+  background-color: #253855 !important;
+  border-color: rgb(190 208 239 / 25%);
+}
+
+body[data-livrusp-mode="dark"] .livrusp-theme-tile[aria-current="true"] {
+  background-color: #405a80 !important;
+  border-color: #bed0ef;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-card:hover,
+body[data-livrusp-mode="dark"] .livrusp-theme-tile:hover {
+  background-color: #324b70 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-primary-nav,
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-footer {
+  background-color: rgb(25 39 62 / 97%) !important;
+  color: #f0f4fc;
+  border-color: rgb(190 208 239 / 22%);
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-footer :is(p, span) {
+  color: #c4d3e9;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-footer nav {
+  background-color: #314766;
+  color: #f0f4fc;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-footer img {
+  filter: brightness(0) invert(1);
+}
+
+body[data-livrusp-mode="dark"]:not([data-livrusp-background="custom"]) .livrusp-page-shell:not(.livrusp-auth-shell) .livrusp-site-logo img {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 95%))
+    drop-shadow(0 2px 5px rgb(255 255 255 / 70%));
+}
+
+/* Convert the existing neutral utilities inside page content, including nested cards. */
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is([class~="bg-white"], [class~="bg-white/40"], [class~="bg-white/60"], [class~="bg-white/65"], [class~="bg-white/70"], [class~="bg-white/75"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-[#D9E1F1]"], [class~="bg-[#D9E1F1]/60"], [class~="bg-[#E6EBF5]/90"]) {
+  background-color: #314766 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is([class~="bg-white/55"], [class~="bg-white/95"], [class~="bg-[#D9E1F1]/45"], [class~="bg-[#D9E1F1]/55"], [class~="bg-[#D9E1F1]/70"], [class~="bg-[#E6EBF5]"]) {
+  background-color: #314766 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is([class~="text-black"], [class~="text-black/85"], [class~="text-black/80"], [class~="text-black/75"], [class~="text-black/70"], [class~="text-black/65"], [class~="text-black/60"], [class~="text-black/55"], [class~="text-black/50"], [class~="text-black/45"], [class~="text-black/40"], [class~="text-[#1E2E4F]"], [class~="text-[#1E2E4F]/65"], [class~="text-[#556B45]"], [class~="text-slate-600"], [class~="text-slate-700"], [class~="text-slate-900"]):not(.livrusp-theme-heading *) {
+  color: #e4ebf7 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is([class~="text-black/30"], [class~="text-[#1E2E4F]/35"], [class~="text-[#1E2E4F]/60"], [class~="text-slate-400"], [class~="text-slate-500"], [class~="text-slate-800"]):not(.livrusp-theme-heading *) {
+  color: #c7d4e7 !important;
+}
+
+/* Status colors need their own contrast on blue surfaces. Keep dark text on
+   the light red and amber alert backgrounds that are not recolored above. */
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) :is(main, .livrusp-admin-content, .livrusp-themed-surface) :is([class~="text-[#3A4B2E]"], [class~="text-[#2E3D23]"], [class~="text-emerald-600"], [class~="text-emerald-700"]):not(.livrusp-theme-heading *) {
+  color: #c5e6b8 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) :is(main, .livrusp-admin-content, .livrusp-themed-surface) :is([class~="text-red-600"], [class~="text-red-700"], [class~="text-red-800"]):not(:is([class~="bg-red-50"], [class~="bg-red-50/80"], [class~="bg-red-100"])):not(:is([class~="bg-red-50"], [class~="bg-red-50/80"], [class~="bg-red-100"]) *):not(.livrusp-theme-heading *) {
+  color: #ffb9b5 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) :is(main, .livrusp-admin-content, .livrusp-themed-surface) :is([class~="text-amber-700"], [class~="text-amber-800"], [class~="text-amber-900"], [class~="text-amber-900/90"], [class~="text-amber-950"]):not(:is([class~="bg-amber-50"], [class~="bg-amber-50/90"], [class~="bg-amber-100"], [class~="bg-amber-100/80"], [class~="bg-amber-100/90"])):not(:is([class~="bg-amber-50"], [class~="bg-amber-50/90"], [class~="bg-amber-100"], [class~="bg-amber-100/80"], [class~="bg-amber-100/90"]) *):not(.livrusp-theme-heading *) {
+  color: #ffe1a3 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell) :is(main, .livrusp-admin-content, .livrusp-themed-surface) :is([class~="hover:bg-white"], [class~="hover:bg-white/90"], [class~="hover:bg-slate-50"], [class~="hover:bg-red-50"]):hover:not(:disabled) {
+  background-color: #405a80 !important;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: #1b2b44 !important;
+  color: #f5f7fc !important;
+  border-color: rgb(190 208 239 / 40%);
+  color-scheme: dark;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) :is(main, .livrusp-admin-content) :is(input, textarea)::placeholder {
+  color: #afbed3;
+}
+
+body[data-livrusp-mode="dark"] .livrusp-page-shell:not(.livrusp-auth-shell):not(main) main img[src*="livrusp-logo.svg"] {
+  filter: brightness(0) invert(1);
+}
+
+/* The onboarding page uses the page shell as its main element. */
+body[data-livrusp-mode="dark"]:not([data-livrusp-background="custom"]) main.livrusp-page-shell > .livrusp-themed-surface {
+  background: #19273e;
+  border-radius: 22px;
+}
+
+body[data-livrusp-mode="dark"] main.livrusp-page-shell > .livrusp-themed-surface {
+  color: #eef3fc;
+}
+
+body[data-livrusp-mode="dark"] main.livrusp-page-shell > .livrusp-themed-surface :is([class~="text-black"], [class~="text-black/60"], [class~="text-black/65"], [class~="text-[#1E2E4F]"], [class~="text-[#556B45]"]) {
+  color: #e4ebf7 !important;
+}
+
+body[data-livrusp-mode="dark"] main.livrusp-page-shell > .livrusp-themed-surface :is([class~="bg-white"], [class~="bg-white/70"], [class~="bg-[#E6EBF5]/90"]) {
+  background-color: #314766 !important;
+}
+
+body[data-livrusp-mode="dark"] main.livrusp-page-shell > .livrusp-themed-surface img[src*="livrusp-logo.svg"] {
+  filter: brightness(0) invert(1);
 }

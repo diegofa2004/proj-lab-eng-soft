@@ -68,7 +68,7 @@ function RecommendationRail({ items }: { items: BookRecommendation[] }) {
   }
 
   return (
-    <div className="-mx-6 mt-8 flex gap-4 overflow-x-auto px-6 pb-4 sm:-mx-10 sm:px-10 lg:-mx-12 lg:gap-6 lg:px-12">
+    <div className="mt-8 flex w-full min-w-0 max-w-full gap-4 overflow-x-auto pb-4 lg:gap-6">
       {items.map((item) => (
         <BookCoverCard
           book={item.book}
@@ -94,8 +94,8 @@ export default function ForYouHomePage({
       <div className={pageContainer}>
         <SiteHeader activeHref="/home" currentUser={currentUser} />
 
-        <main className="pb-16">
-          <section className="border-b border-black/10 py-10 sm:py-16">
+        <main className="min-w-0 space-y-5 pb-16">
+          <section className="livrusp-unframed livrusp-theme-heading border-b border-black/10 py-10 sm:py-16">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="max-w-3xl">
                 <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#556B45]">
@@ -108,21 +108,21 @@ export default function ForYouHomePage({
                   A reading feed shaped by the genres and authors you explore.
                 </p>
               </div>
-              <Link className={secondaryCompact} href="/library">
+              <Link className={`${secondaryCompact} livrusp-open-library`} href="/library">
                 Open my library
               </Link>
             </div>
           </section>
 
           {featuredReading ? (
-            <section className="border-b border-black/10 py-12 sm:py-16">
+            <section className="livrusp-feed-section border-b border-black/10 py-12 sm:py-16">
               <SectionHeading
                 description="Pick up exactly where you stopped."
                 eyebrow="In progress"
                 title="Continue reading"
               />
               <Link
-                className={`group mt-8 grid overflow-hidden ${card} ${cardInteractive} sm:grid-cols-[190px_1fr]`}
+                className={`group mt-8 grid min-w-0 overflow-hidden ${card} ${cardInteractive} sm:grid-cols-[190px_minmax(0,1fr)]`}
                 href={`/books/${featuredReading.book.id_livro}/read`}
               >
                 <div className="relative min-h-64 overflow-hidden bg-gradient-to-br from-indigo-600 to-slate-900 sm:min-h-72">
@@ -132,7 +132,7 @@ export default function ForYouHomePage({
                       className="object-cover"
                       fill
                       sizes="(max-width: 640px) 100vw, 190px"
-                      src={`/api/books/${featuredReading.book.id_livro}/cover`}
+                      src={`/api/books/${featuredReading.book.id_livro}/cover?access=2`}
                       unoptimized
                     />
                   ) : (
@@ -143,11 +143,11 @@ export default function ForYouHomePage({
                     </div>
                   )}
                 </div>
-                <div className="flex flex-col justify-center p-7 sm:p-10">
+                <div className="flex min-w-0 flex-col justify-center p-7 sm:p-10">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#556B45]">
                     {featuredReading.progressPercent}% complete
                   </p>
-                  <h3 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
+                  <h3 className="mt-3 break-words font-serif text-3xl leading-tight sm:text-4xl [overflow-wrap:anywhere]">
                     {featuredReading.book.titulo}
                   </h3>
                   <p className="mt-2 text-sm text-black/55">
@@ -167,7 +167,7 @@ export default function ForYouHomePage({
             </section>
           ) : null}
 
-          <section className="border-b border-black/10 py-12 sm:py-16">
+          <section className="livrusp-feed-section border-b border-black/10 py-12 sm:py-16">
             <SectionHeading
               description={
                 data.isColdStart
@@ -181,18 +181,18 @@ export default function ForYouHomePage({
             <RecommendationRail items={data.recommendations} />
           </section>
 
-          <section className="border-b border-black/10 py-12 sm:py-16">
+          <section className="livrusp-feed-section border-b border-black/10 py-12 sm:py-16">
             <SectionHeading
               description="The books getting the most attention from readers over the last seven days."
               eyebrow="This week"
-              href="/books?sort=popularity"
+              href="/popular"
               title="Trending now"
             />
             <RecommendationRail items={data.trending} />
           </section>
 
           {data.genreShelves.length > 0 ? (
-            <section className="border-b border-black/10 py-12 sm:py-16">
+            <section className="livrusp-feed-section border-b border-black/10 py-12 sm:py-16">
               <SectionHeading
                 description="Jump into a category and find a different kind of story."
                 eyebrow="Browse your way"
@@ -200,7 +200,7 @@ export default function ForYouHomePage({
               />
               <div className="mt-10 space-y-12">
                 {data.genreShelves.map((shelf) => (
-                  <section key={shelf.genre.id_genero_canonico}>
+                  <section className="min-w-0" key={shelf.genre.id_genero_canonico}>
                     <div className="flex items-center justify-between gap-4">
                       <h3 className="font-serif text-2xl sm:text-3xl">{shelf.genre.nome}</h3>
                       <Link
@@ -210,7 +210,7 @@ export default function ForYouHomePage({
                         View genre →
                       </Link>
                     </div>
-                    <div className="mt-5 flex gap-4 overflow-x-auto pb-4 lg:gap-6">
+                    <div className="mt-5 flex w-full min-w-0 max-w-full gap-4 overflow-x-auto pb-4 lg:gap-6">
                       {shelf.books.map((book) => (
                         <BookCoverCard book={book} key={book.id_livro} />
                       ))}
@@ -221,7 +221,7 @@ export default function ForYouHomePage({
             </section>
           ) : null}
 
-          <section className="py-12 sm:py-16">
+          <section className="livrusp-feed-section py-12 sm:py-16">
             <SectionHeading
               description="Recent reviews from people discovering books across LivrUSP."
               eyebrow="Community"

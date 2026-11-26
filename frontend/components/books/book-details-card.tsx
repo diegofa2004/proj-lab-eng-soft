@@ -15,20 +15,6 @@ type BookDetailsCardProps = {
   isToRead: boolean;
 };
 
-function formatDate(dateString: string): string {
-  const parsed = new Date(dateString);
-  if (Number.isNaN(parsed.getTime())) {
-    return dateString;
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
-}
-
 export default function BookDetailsCard({
   book,
   reviews,
@@ -43,6 +29,7 @@ export default function BookDetailsCard({
       : 0;
 
   const sourceLabel = book.origem === "catalogo" ? "Official Catalog" : "Community Publication";
+  const authorNames = (book.autores ?? []).map((author) => author.nome).filter(Boolean);
   const synopsis = book.descricao.startsWith("Fonte: Project Gutenberg ebook #")
     ? ""
     : book.descricao.trim();
@@ -57,7 +44,7 @@ export default function BookDetailsCard({
               className="object-cover"
               fill
               sizes="176px"
-              src={`/api/books/${book.id_livro}/cover`}
+              src={`/api/books/${book.id_livro}/cover?access=2`}
               unoptimized
             />
           </div>
@@ -121,13 +108,13 @@ export default function BookDetailsCard({
             </p>
           </div>
 
-          <dl className={`grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-3 ${cardInset}`}>
-            <div>
-              <dt className="font-medium text-slate-500">Publication date</dt>
-              <dd className="mt-1 font-semibold text-slate-900">
-                {formatDate(book.data_publicacao)}
-              </dd>
-            </div>
+          <dl className={`grid grid-cols-2 gap-4 p-4 text-sm ${authorNames.length ? "sm:grid-cols-3" : ""} ${cardInset}`}>
+            {authorNames.length > 0 ? (
+              <div>
+                <dt className="font-medium text-slate-500">{authorNames.length === 1 ? "Author" : "Authors"}</dt>
+                <dd className="mt-1 break-words font-semibold text-slate-900">{authorNames.join(", ")}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="font-medium text-slate-500">Length</dt>
               <dd className="mt-1 font-semibold text-slate-900">

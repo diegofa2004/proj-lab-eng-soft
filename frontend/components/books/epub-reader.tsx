@@ -11,6 +11,7 @@ type Props = {
   title: string;
   totalPages: number;
   userId: number | null;
+  initialMode?: "light" | "dark";
   backHref?: string;
   backLabel?: string;
 };
@@ -87,6 +88,7 @@ export default function EpubReader({
   title,
   totalPages,
   userId,
+  initialMode = "light",
   backHref,
   backLabel,
 }: Props) {
@@ -95,10 +97,12 @@ export default function EpubReader({
   const renditionRef = useRef<Rendition | null>(null);
   const positionRef = useRef<string | null>(null);
   const typographyRef = useRef({ font: FONTS[0].value, fontSizePt: DEFAULT_FONT_SIZE_PT });
+  const readerModeRef = useRef(initialMode);
   const [bookReady, setBookReady] = useState(false);
   const [settingsReady, setSettingsReady] = useState(false);
   const [font, setFont] = useState(FONTS[0].value);
   const [fontSizePt, setFontSizePt] = useState(DEFAULT_FONT_SIZE_PT);
+  const [readerMode, setReaderMode] = useState<"light" | "dark">(initialMode);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -131,6 +135,17 @@ export default function EpubReader({
     void renditionRef.current?.display(href);
   }, []);
 
+  function toggleReaderMode() {
+    const next = readerMode === "dark" ? "light" : "dark";
+    setReaderMode(next);
+    if (userId !== null) {
+      document.body.dataset.livruspMode = next;
+      document.cookie = `livrusp_display_mode_${userId}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    } else {
+      try { window.localStorage.setItem("livrusp-reader-guest-mode", next); } catch { /* optional */ }
+    }
+  }
+
   const handleKeyboard = useCallback((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement | null;
@@ -159,8 +174,10 @@ export default function EpubReader({
         fontSizePt?: number;
         fontSize?: number;
       };
+      const guestDark = userId === null && window.localStorage.getItem("livrusp-reader-guest-mode") === "dark";
       queueMicrotask(() => {
         if (disposed) return;
+        if (guestDark) setReaderMode("dark");
         if (FONTS.some((entry) => entry.value === saved.font)) setFont(saved.font!);
         if (Number.isInteger(saved.fontSizePt) &&
             saved.fontSizePt! >= MIN_FONT_SIZE_PT && saved.fontSizePt! <= MAX_FONT_SIZE_PT) {
@@ -176,7 +193,7 @@ export default function EpubReader({
       queueMicrotask(() => { if (!disposed) setSettingsReady(true); });
     }
     return () => { disposed = true; };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!settingsReady) return;
@@ -192,6 +209,15 @@ export default function EpubReader({
     renditionRef.current?.themes.font(font);
     renditionRef.current?.themes.override("font-size", `${fontSizePt}pt`, true);
   }, [font, fontSizePt]);
+
+  useEffect(() => {
+    readerModeRef.current = readerMode;
+    const themes = renditionRef.current?.themes;
+    if (!themes) return;
+    themes.select(readerMode === "dark" ? "livrusp-reader-dark" : "default");
+    themes.override("background-color", readerMode === "dark" ? "#16243a" : "#ffffff", true);
+    themes.override("color", readerMode === "dark" ? "#eef3fb" : "#171717", true);
+  }, [readerMode]);
 
   useEffect(() => {
     let disposed = false;
@@ -267,14 +293,31 @@ export default function EpubReader({
     let sessionId: number | null = null;
     let activeSeconds = 0;
     let lastTick = Date.now();
+    let wasVisible = document.visibilityState === "visible";
     let ending = false;
 
     function tick() {
       const now = Date.now();
-      if (document.visibilityState === "visible") {
+      if (wasVisible) {
         activeSeconds += Math.max(0, (now - lastTick) / 1000);
       }
       lastTick = now;
+      wasVisible = document.visibilityState === "visible";
+    }
+
+    async function checkpoint(keepalive = false) {
+      if (ending || sessionId === null) return;
+      tick();
+      try {
+        await fetch(`/api/books/${bookId}/session`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId, tempoAtivoSegundos: Math.max(0, Math.round(activeSeconds)) }),
+          keepalive,
+        });
+      } catch {
+        // The next checkpoint or session end retries the cumulative time.
+      }
     }
 
     async function endSession(keepalive = false) {
@@ -298,9 +341,12 @@ export default function EpubReader({
       try {
         const response = await fetch(`/api/books/${bookId}/session`, { method: "POST" });
         if (!response.ok) return;
-        const data = (await response.json()) as { id_sessao?: unknown };
+        const data = (await response.json()) as { id_sessao?: unknown; tempo_ativo_segundos?: unknown };
         if (typeof data.id_sessao === "number" && Number.isSafeInteger(data.id_sessao)) {
           sessionId = data.id_sessao;
+          if (typeof data.tempo_ativo_segundos === "number" && data.tempo_ativo_segundos > 0) {
+            activeSeconds += data.tempo_ativo_segundos;
+          }
         }
         if (disposed) void endSession();
       } catch {
@@ -308,15 +354,20 @@ export default function EpubReader({
       }
     })();
 
-    const onVisibilityChange = () => tick();
+    const onVisibilityChange = () => {
+      tick();
+      if (document.visibilityState === "hidden") void checkpoint(true);
+    };
     const onPageHide = () => { void endSession(true); };
     const interval = window.setInterval(tick, 1000);
+    const checkpointInterval = window.setInterval(() => { void checkpoint(); }, 60_000);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", onPageHide);
 
     return () => {
       disposed = true;
       window.clearInterval(interval);
+      window.clearInterval(checkpointInterval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
       void endSession();
@@ -350,6 +401,20 @@ export default function EpubReader({
       p: { "margin-top": "0.55em !important", "margin-bottom": "0.55em !important" },
       img: { "max-width": "100% !important" },
     });
+    rendition.themes.register("livrusp-reader-dark", {
+      "body.livrusp-reader-dark": {
+        "background-color": "#16243a !important",
+        color: "#eef3fb !important",
+      },
+      "body.livrusp-reader-dark :is(p, div, span, section, article, blockquote, table, td, th, li, h1, h2, h3, h4, h5, h6)": {
+        color: "#eef3fb !important",
+        "background-color": "transparent !important",
+      },
+      "body.livrusp-reader-dark a": { color: "#b8d1ff !important" },
+    });
+    rendition.themes.select(readerModeRef.current === "dark" ? "livrusp-reader-dark" : "default");
+    rendition.themes.override("background-color", readerModeRef.current === "dark" ? "#16243a" : "#ffffff", true);
+    rendition.themes.override("color", readerModeRef.current === "dark" ? "#eef3fb" : "#171717", true);
     rendition.themes.font(typographyRef.current.font);
     rendition.themes.override("font-size", `${typographyRef.current.fontSizePt}pt`, true);
 
@@ -481,16 +546,28 @@ export default function EpubReader({
   }, [bookId, bookReady, handleKeyboard, settingsReady, totalPages, userId]);
 
   return (
-    <div className={`${pageContainer} flex min-h-screen flex-col gap-3 py-3 sm:py-5`}>
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
+    <div className={`${pageContainer} livrusp-reader flex min-h-screen flex-col gap-3 py-3 sm:py-5`} data-reader-mode={readerMode}>
+      <header className="livrusp-reader-panel flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
         <div className="min-w-0">
           <Link className="text-sm font-medium text-[#1E2E4F] hover:underline" href={backHref ?? `/books/${bookId}`}>{backLabel ?? "← Back to book"}</Link>
           <h1 className="truncate text-lg font-semibold" title={title}>{title}</h1>
         </div>
-        <a className="text-sm font-semibold text-[#1E2E4F] hover:underline" href={`/api/books/${bookId}/content`}>Download EPUB</a>
+        <div className="flex items-center gap-4">
+          <button
+            aria-label={readerMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={readerMode === "dark"}
+            className="livrusp-reader-mode-button"
+            onClick={toggleReaderMode}
+            type="button"
+          >
+            <span aria-hidden="true">{readerMode === "dark" ? "☀" : "☾"}</span>
+            <span>{readerMode === "dark" ? "Light mode" : "Dark mode"}</span>
+          </button>
+          <a className="text-sm font-semibold text-[#1E2E4F] hover:underline" href={`/api/books/${bookId}/content`}>Download EPUB</a>
+        </div>
       </header>
 
-      <div className="rounded-xl bg-white px-3 py-3 shadow-sm sm:px-4">
+      <div className="livrusp-reader-panel rounded-xl bg-white px-3 py-3 shadow-sm sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             aria-keyshortcuts="ArrowLeft PageUp"
@@ -540,11 +617,11 @@ export default function EpubReader({
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={percentage}
-            className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
+            className="livrusp-reader-progress h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
             role="progressbar"
           >
             <div
-              className="h-full rounded-full bg-[#1E2E4F] transition-[width] duration-200"
+              className="livrusp-reader-progress-fill h-full rounded-full bg-[#1E2E4F] transition-[width] duration-200"
               style={{ width: `${percentage}%` }}
             />
           </div>
@@ -552,7 +629,7 @@ export default function EpubReader({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 shadow-sm sm:px-4">
+      <div className="livrusp-reader-panel flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 shadow-sm sm:px-4">
         <span className="text-sm font-medium text-slate-600">Scroll or use the controls to read</span>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-sm font-medium text-slate-700" htmlFor="reader-font">Font</label>
@@ -568,16 +645,16 @@ export default function EpubReader({
         </div>
       </div>
 
-      <section aria-label={`Reader for ${title}`} className="relative h-[min(78vh,980px)] min-h-[480px] overflow-hidden rounded-xl bg-white p-1 shadow-sm sm:p-2">
+      <section aria-label={`Reader for ${title}`} className="livrusp-reader-panel relative h-[min(78vh,980px)] min-h-[480px] overflow-hidden rounded-xl bg-white p-1 shadow-sm sm:p-2">
         <div ref={viewerRef} className="h-full w-full" />
         {status !== "ready" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white p-6 text-center">
+          <div className="livrusp-reader-loading absolute inset-0 flex items-center justify-center bg-white p-6 text-center">
             <p className={status === "error" ? "text-red-700" : "text-slate-600"} role={status === "error" ? "alert" : "status"}>{status === "error" ? error : "Loading EPUB..."}</p>
           </div>
         )}
       </section>
 
-      {saveMessage && <p className="text-center text-xs text-slate-500" role="status">{saveMessage}</p>}
+      {saveMessage && <p className="livrusp-reader-save-status text-center text-xs text-slate-500" role="status">{saveMessage}</p>}
     </div>
   );
 }

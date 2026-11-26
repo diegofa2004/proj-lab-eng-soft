@@ -41,7 +41,7 @@ export async function POST(_request: Request, context: RouteContext) {
   }
 }
 
-export async function PUT(request: Request, context: RouteContext) {
+async function updateSession(request: Request, context: RouteContext, end: boolean) {
   const { bookId, token } = await bookIdAndToken(context);
   if (!Number.isSafeInteger(bookId) || bookId <= 0) return invalidBook();
   if (!token) {
@@ -70,8 +70,8 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   try {
-    const response = await fetch(`${getBackendUrl()}/v2/me/sessions/${sessionId}/end`, {
-      method: "PUT",
+    const response = await fetch(`${getBackendUrl()}/v2/me/sessions/${sessionId}${end ? "/end" : ""}`, {
+      method: end ? "PUT" : "PATCH",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
@@ -86,4 +86,12 @@ export async function PUT(request: Request, context: RouteContext) {
   } catch {
     return NextResponse.json({ detail: "Reading sessions are unavailable." }, { status: 502 });
   }
+}
+
+export async function PUT(request: Request, context: RouteContext) {
+  return updateSession(request, context, true);
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  return updateSession(request, context, false);
 }

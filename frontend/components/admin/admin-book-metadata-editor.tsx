@@ -61,7 +61,7 @@ const labelClassName =
 const fieldClassName =
   "mt-1.5 block w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black shadow-2xs outline-none transition placeholder:text-black/40 hover:border-[#1E2E4F]/50 focus:border-[#1E2E4F] focus:ring-2 focus:ring-[#82A7D5]/50";
 
-function normalizeDateInput(value: string): string {
+function normalizeDateInput(value: string | null): string {
   if (!value) return "";
   return value.slice(0, 10);
 }
@@ -284,7 +284,7 @@ export default function AdminBookMetadataEditor({
       return;
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPublicacao)) {
+    if ((dataPublicacao || savedBook.data_publicacao) && !/^\d{4}-\d{2}-\d{2}$/.test(dataPublicacao)) {
       setFormStatus("error");
       setMessage("Publication date must be a valid YYYY-MM-DD date.");
       return;
@@ -309,10 +309,11 @@ export default function AdminBookMetadataEditor({
     const payload: Record<string, unknown> = {
       titulo: trimmedTitle,
       descricao,
-      data_publicacao: dataPublicacao,
       total_paginas: parsedPages,
       status_publicacao: statusPublicacao,
     };
+
+    if (dataPublicacao) payload.data_publicacao = dataPublicacao;
 
     if (includeRelations) {
       payload.autores = selectedAuthorIds;
@@ -467,7 +468,7 @@ export default function AdminBookMetadataEditor({
               setDataPublicacao(event.target.value);
               clearFeedback();
             }}
-            required
+            required={Boolean(savedBook.data_publicacao)}
             type="date"
             value={dataPublicacao}
           />
@@ -836,7 +837,7 @@ export default function AdminBookMetadataEditor({
               ? "Removed"
               : PUBLICATION_STATUS_LABELS[savedBook.status_publicacao]} ·{" "}
             {savedBook.total_paginas} reading pages ·{" "}
-            Published {normalizeDateInput(savedBook.data_publicacao)}
+            Published {savedBook.ano_publicacao_original ?? (normalizeDateInput(savedBook.data_publicacao) || "Unknown")}
           </p>
 
           {savedBook.generos && savedBook.generos.length > 0 && (

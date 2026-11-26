@@ -110,10 +110,16 @@ export const requireUserProfile = cache(async (): Promise<UserProfile> => {
       profile_background: null,
       profile_avatar: null,
       is_admin: Boolean(me.is_admin),
+      has_published_book: false,
       pontos_leitura: typeof pointsData?.points === "number" ? pointsData.points : 0,
       id_nivel: null,
       nivel: pointsData?.level ?? "Reader",
+      numero_nivel: 1,
+      tempo_leitura_segundos: 0,
+      asset_requirements: { rings: {}, backgrounds: {}, avatars: {} },
+      premium_assets: { rings: ["subscriber"], backgrounds: ["noir-detective"], avatars: ["academic"] },
       is_premium: false,
+      can_subscribe: false,
       pode_publicar: Boolean(pointsData?.publisher),
     };
   } catch {

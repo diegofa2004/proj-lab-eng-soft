@@ -23,5 +23,5 @@ export function LivruspHeaderLogo() {
 }
 
 export function LivruspFooterLogo() {
-  return <LivruspLogo className="block h-12 w-auto sm:h-16" />;
+  return <LivruspLogo className="block h-auto w-[min(100%,220px)] sm:w-[290px] sm:max-w-full" />;
 }

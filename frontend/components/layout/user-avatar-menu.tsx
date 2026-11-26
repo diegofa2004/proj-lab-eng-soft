@@ -16,6 +16,7 @@ type UserAvatarMenuProps = {
   username: string;
   isAdmin: boolean;
   level?: string | null;
+  levelNumber?: number;
   profileRing?: string | null;
   profileAvatar?: string | null;
   avatarPath?: string | null;
@@ -89,6 +90,7 @@ export default function UserAvatarMenu({
   username,
   isAdmin,
   level,
+  levelNumber = 1,
   profileRing,
   profileAvatar,
   avatarPath,
@@ -102,7 +104,7 @@ export default function UserAvatarMenu({
   const iconUrl = iconPath ? resolveAssetImageUrl(iconPath) : "";
 
   return (
-    <details className="group relative">
+    <details className="livrusp-profile-menu group relative">
       <summary
         aria-controls={menuId}
         className="flex cursor-pointer list-none items-center gap-2.5 rounded-full p-1 outline-none transition hover:bg-white/65 focus-visible:ring-2 focus-visible:ring-[#1E2E4F] focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden"
@@ -148,14 +150,20 @@ export default function UserAvatarMenu({
           </span>
           {iconUrl ? (
             <span
-              className={`absolute -right-2 -bottom-1 z-20 grid h-5 w-5 place-items-center overflow-hidden rounded-full border shadow-sm ${style.badge}`}
+              className={`absolute -left-2 -bottom-1 z-20 grid h-5 w-5 place-items-center overflow-hidden rounded-full border shadow-sm ${style.badge}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img alt="" className="h-3.5 w-3.5 object-contain" src={iconUrl} />
             </span>
           ) : null}
+          <span
+            aria-label={`Level ${levelNumber}`}
+            className="absolute -right-2 -bottom-1 z-30 grid h-5 min-w-5 place-items-center rounded-full border border-[#8d6618] bg-[#e8bc57] px-1 font-sans text-[10px] font-bold leading-none text-[#302003] shadow-sm"
+          >
+            {levelNumber}
+          </span>
         </span>
-        <span className="hidden max-w-32 truncate text-sm font-semibold text-[#1E2E4F] sm:block">
+        <span className="livrusp-profile-name hidden max-w-32 truncate text-sm font-semibold text-[#1E2E4F] sm:block">
           {username}
         </span>
       </summary>

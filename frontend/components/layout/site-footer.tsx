@@ -10,11 +10,11 @@ type SiteFooterProps = {
 
 export default function SiteFooter({ links = [], className = "" }: SiteFooterProps) {
   return (
-    <footer className={`border-t border-black/10 pt-10 pb-10 ${className}`}>
+    <footer className={`livrusp-site-footer min-w-0 rounded-[24px] border-t border-black/10 px-5 py-10 sm:px-8 ${className}`}>
       {links.length > 0 ? (
         <nav
           aria-label="Footer"
-          className="inline-flex flex-wrap items-center gap-4 rounded-full bg-[#E6EBF5]/90 px-5 py-3 text-xs font-semibold text-black shadow-xs backdrop-blur-xs sm:gap-7 sm:px-8 sm:text-sm"
+          className="inline-flex max-w-full flex-wrap items-center gap-4 rounded-3xl bg-[#E6EBF5]/90 px-5 py-3 text-xs font-semibold text-black shadow-xs backdrop-blur-xs sm:gap-7 sm:px-8 sm:text-sm"
         >
           {links.map((item) => (
             <Link className="transition hover:opacity-70" href={item.href} key={item.label}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 import { getBookById, getOptionalCurrentUser } from "@/app/lib/books";
 import { card, pageBody } from "@/app/lib/ui";
@@ -34,6 +35,10 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
   }
 
   const currentUser = await getOptionalCurrentUser();
+  const initialMode = currentUser &&
+    (await cookies()).get(`livrusp_display_mode_${currentUser.id}`)?.value === "dark"
+    ? "dark"
+    : "light";
   return (
     <main className={pageBody}>
       <EpubReader
@@ -41,6 +46,7 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
         title={bookResult.book.titulo}
         totalPages={bookResult.book.total_paginas}
         userId={currentUser?.id ?? null}
+        initialMode={initialMode}
       />
     </main>
   );

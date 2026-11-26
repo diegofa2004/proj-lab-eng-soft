@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className={pageBody}>
       <div className={pageContainer}>
         <SiteHeader activeHref="/admin" currentUser={admin} />
-        <div className="py-8">
+        <div className="livrusp-admin-content py-8">
           <div className="mb-7">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#556B45]">
               Backoffice
