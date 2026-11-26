@@ -25,11 +25,15 @@ class MovimentoPontos(Base):
     __table_args__ = (
         CheckConstraint("quantidade <> 0", name="ck_movimento_quantidade"),
         CheckConstraint(
-            "motivo IN ('leitura', 'inatividade', 'ajuste')", name="ck_movimento_motivo"
+            "motivo IN ('leitura', 'tempo_leitura', 'inatividade', 'ajuste')", name="ck_movimento_motivo"
         ),
         CheckConstraint(
             "motivo <> 'leitura' OR (id_livro IS NOT NULL AND quantidade > 0)",
             name="ck_movimento_leitura",
+        ),
+        CheckConstraint(
+            "motivo <> 'tempo_leitura' OR (id_livro IS NULL AND quantidade > 0)",
+            name="ck_movimento_tempo_leitura",
         ),
         CheckConstraint(
             "motivo <> 'inatividade' OR (id_livro IS NULL AND quantidade < 0 AND data_referencia IS NOT NULL)",

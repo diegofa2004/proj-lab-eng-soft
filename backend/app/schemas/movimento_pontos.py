@@ -6,7 +6,7 @@ from pydantic import Field, model_validator
 
 from app.schemas.common import PositiveId, PublicSchema
 
-MotivoMovimento = Literal["leitura", "inatividade", "ajuste"]
+MotivoMovimento = Literal["leitura", "tempo_leitura", "inatividade", "ajuste"]
 
 
 class MovimentoPontosCreate(PublicSchema):
@@ -22,6 +22,8 @@ class MovimentoPontosCreate(PublicSchema):
             raise ValueError("quantidade must not be zero")
         if self.motivo == "leitura" and (self.id_livro is None or self.quantidade <= 0):
             raise ValueError("leitura requires id_livro and a positive quantidade")
+        if self.motivo == "tempo_leitura" and (self.id_livro is not None or self.quantidade <= 0):
+            raise ValueError("tempo_leitura requires no id_livro and a positive quantidade")
         if self.motivo == "inatividade" and (
             self.id_livro is not None or self.quantidade >= 0 or self.data_referencia is None
         ):

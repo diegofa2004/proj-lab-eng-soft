@@ -59,8 +59,9 @@ def apply_reading_progress(
                 MovimentoPontos(
                     id_usuario=user.id,
                     id_livro=book.id_livro,
-                    quantidade=1,
+                    quantidade=2,
                     motivo="leitura",
+                    data_referencia=datetime.now(UTC).date(),
                     chave_evento=f"completed:{user.id}:{book.id_livro}",
                 )
             )

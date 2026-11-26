@@ -44,6 +44,19 @@ const labelClassName =
 const fieldClassName =
   "mt-1.5 block w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black shadow-2xs outline-none transition placeholder:text-black/40 hover:border-[#1E2E4F]/50 focus:border-[#1E2E4F] focus:ring-2 focus:ring-[#82A7D5]/50";
 
+const LEVEL_THRESHOLDS = [0, 6, 12, 24, 36, 48, 66, 84];
+
+function AssetLock({ level, premium = false, publication = false }: { level: number; premium?: boolean; publication?: boolean }) {
+  return (
+    <span aria-label={publication ? "Publish a book to unlock" : premium ? "Requires Premium" : `Locked until level ${level}`} className="absolute inset-0 z-10 grid place-items-center bg-black/55 text-white">
+      <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <rect x="5" y="10" width="14" height="10" rx="2" />
+        <path strokeLinecap="round" d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2" />
+      </svg>
+    </span>
+  );
+}
+
 function getInitials(name: string): string {
   const cleaned = name.trim();
   if (!cleaned) {
@@ -83,6 +96,19 @@ function formatPointDate(value: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(parsed);
+}
+
+function pointMovementLabel(movement: PointMovement): string {
+  if (movement.motivo === "inatividade") return "Inactivity deduction";
+  if (movement.motivo === "tempo_leitura") return "Reading time";
+  if (movement.motivo === "leitura") return "Book completed";
+  if (movement.chave_evento.startsWith("progression:floor:")) return "Balance protection adjustment";
+  if (movement.chave_evento.startsWith("demo-progression:")) return "Demo progression adjustment";
+  return "Point adjustment";
+}
+
+function formatPoints(points: number): string {
+  return `${points > 0 ? "+" : ""}${points} pts`;
 }
 
 function AssetGraphic({
@@ -156,6 +182,8 @@ export default function ProfileEditor({
   );
   const [formStatus, setFormStatus] = useState<FormStatus>("idle");
   const [message, setMessage] = useState<string>("");
+  const [demoPending, setDemoPending] = useState(false);
+  const [demoMessage, setDemoMessage] = useState("");
 
   const avatarAssets = useMemo(
     () => assets.filter((asset) => asset.tipo === "avatar"),
@@ -178,22 +206,45 @@ export default function ProfileEditor({
   const selectedBackground = getProfileBackground(selectedBackgroundId);
   const selectedIllustratedAvatar = getProfileAvatar(selectedProfileAvatarId);
 
+  function illustratedAssetState(category: "avatars" | "rings" | "backgrounds", id: string) {
+    const publication = category === "rings" && id === "publisher";
+    const requiredPoints = savedProfile.asset_requirements?.[category]?.[id];
+    const requiredLevel = requiredPoints === undefined ? null : LEVEL_THRESHOLDS.indexOf(requiredPoints) + 1;
+    const premium = savedProfile.premium_assets?.[category]?.includes(id) ?? false;
+    return {
+      requiredLevel,
+      premium,
+      publication,
+      locked: publication ? !savedProfile.has_published_book : (premium && !savedProfile.is_premium) || (!savedProfile.is_admin && (requiredPoints === undefined || savedProfile.pontos_leitura < requiredPoints)),
+    };
+  }
+
+  function sortIllustratedAssets<T extends { id: string }>(
+    assets: readonly T[],
+    category: "avatars" | "rings" | "backgrounds",
+  ): T[] {
+    const premiumAssets = savedProfile.premium_assets?.[category] ?? [];
+    const requirements = savedProfile.asset_requirements?.[category] ?? {};
+    return [...assets].sort((a, b) => {
+      const premiumOrder = Number(premiumAssets.includes(a.id)) - Number(premiumAssets.includes(b.id));
+      if (premiumOrder !== 0) return premiumOrder;
+      if (category === "rings" && (a.id === "publisher" || b.id === "publisher")) {
+        return Number(a.id === "publisher") - Number(b.id === "publisher");
+      }
+      return (requirements[a.id] ?? Number.MAX_SAFE_INTEGER) -
+        (requirements[b.id] ?? Number.MAX_SAFE_INTEGER);
+    });
+  }
+
   const nextLevel = useMemo(() => {
-    const sorted = [...levels].sort((a, b) => a.pontos_minimos - b.pontos_minimos);
+    const sorted = levels.filter((level) => LEVEL_THRESHOLDS.includes(level.pontos_minimos))
+      .sort((a, b) => a.pontos_minimos - b.pontos_minimos);
     return (
       sorted.find((level) => level.pontos_minimos > savedProfile.pontos_leitura) ?? null
     );
   }, [levels, savedProfile.pontos_leitura]);
 
-  const inactivityMovements = useMemo(
-    () => pointMovements.filter((movement) => movement.motivo === "inatividade"),
-    [pointMovements],
-  );
-  const totalInactivityDeduction = inactivityMovements.reduce(
-    (total, movement) => total + Math.abs(movement.quantidade),
-    0,
-  );
-  const recentInactivityMovements = inactivityMovements.slice(0, 6);
+  const recentPointMovements = pointMovements.filter((movement) => movement.quantidade !== 0).slice(0, 3);
 
   const hasChanges =
     biografia !== (savedProfile.biografia ?? "") ||
@@ -206,6 +257,27 @@ export default function ProfileEditor({
   const isSubmitting = formStatus === "submitting";
   const remainingChars = MAX_BIOGRAPHY_LENGTH - biografia.length;
   const userInitials = getInitials(savedProfile.nome_perfil);
+
+  async function adjustProgression(action: "add_point" | "remove_point" | "level_up" | "level_down") {
+    setDemoPending(true);
+    setDemoMessage("");
+    try {
+      const response = await fetch("/api/profile/progression", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await response.json()) as UserProfile & { detail?: string };
+      if (!response.ok) throw new Error(data.detail || "Could not update progression.");
+      setSavedProfile(data);
+      setDemoMessage("Progression updated.");
+      router.refresh();
+    } catch (error) {
+      setDemoMessage(error instanceof Error ? error.message : "Could not update progression.");
+    } finally {
+      setDemoPending(false);
+    }
+  }
 
   function handleReset() {
     setBiografia(savedProfile.biografia ?? "");
@@ -238,9 +310,9 @@ export default function ProfileEditor({
           biografia,
           id_avatar: selectedAvatarId,
           id_icone: selectedIconId,
-          profile_ring: selectedRingId,
-          profile_background: selectedBackgroundId,
-          profile_avatar: selectedProfileAvatarId,
+          ...(selectedRingId !== savedProfile.profile_ring && { profile_ring: selectedRingId }),
+          ...(selectedBackgroundId !== savedProfile.profile_background && { profile_background: selectedBackgroundId }),
+          ...(selectedProfileAvatarId !== savedProfile.profile_avatar && { profile_avatar: selectedProfileAvatarId }),
         }),
       });
 
@@ -407,12 +479,12 @@ export default function ProfileEditor({
           </div>
 
           {/* Equipped cosmetics summary */}
-          <div className={`mt-6 grid grid-cols-2 gap-3 p-3.5 text-xs sm:grid-cols-5 ${cardInset}`}>
-            <div>
+          <div className={`mt-6 grid grid-cols-2 gap-3 p-3.5 text-xs ${cardInset}`}>
+            <div className="min-w-0">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#556B45]">
                 Avatar
               </span>
-              <p className="mt-0.5 truncate font-semibold text-[#1E2E4F]">
+              <p className="mt-0.5 break-words font-semibold text-[#1E2E4F] [overflow-wrap:anywhere]">
                 {selectedIllustratedAvatar
                   ? selectedIllustratedAvatar.label
                   : selectedAvatarAsset
@@ -420,27 +492,27 @@ export default function ProfileEditor({
                     : "Default monogram"}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#556B45]">
                 Badge Icon
               </span>
-              <p className="mt-0.5 truncate font-semibold text-[#1E2E4F]">
+              <p className="mt-0.5 break-words font-semibold text-[#1E2E4F] [overflow-wrap:anywhere]">
                 {selectedIconAsset ? selectedIconAsset.nome : "No icon equipped"}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#556B45]">
                 Profile Ring
               </span>
-              <p className="mt-0.5 truncate font-semibold text-[#1E2E4F]">
+              <p className="mt-0.5 break-words font-semibold text-[#1E2E4F] [overflow-wrap:anywhere]">
                 {selectedRing ? selectedRing.label : "No ring equipped"}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#556B45]">
                 Background
               </span>
-              <p className="mt-0.5 truncate font-semibold text-[#1E2E4F]">
+              <p className="mt-0.5 break-words font-semibold text-[#1E2E4F] [overflow-wrap:anywhere]">
                 {selectedBackground ? selectedBackground.label : "Default background"}
               </p>
             </div>
@@ -526,62 +598,59 @@ export default function ProfileEditor({
                 {nextLevel.pontos_minimos - savedProfile.pontos_leitura === 1
                   ? "point"
                   : "points"}{" "}
-                by completing books to unlock {formatProfileLevel(nextLevel.nome)}
-                {nextLevel.permite_publicar ? " and book publishing" : ""}.
+                through reading to unlock {formatProfileLevel(nextLevel.nome)}. Earn one point
+                for every 10 minutes of active reading.
+              </p>
+            </div>
+          ) : null}
+
+          {!savedProfile.is_premium && !savedProfile.is_admin && !savedProfile.pode_publicar ? (
+            <div className={`mt-4 px-4 py-3 text-xs text-black/75 ${cardInsetMuted}`}>
+              <p className="font-semibold text-[#1E2E4F]">Publishing access</p>
+              <p className="mt-1">
+                Reach level 4 and read for 5 active hours, or subscribe to Premium for immediate access.
+              </p>
+              <p className="mt-1 text-black/60">
+                Level {savedProfile.numero_nivel} / 4 · {Math.min(5, savedProfile.tempo_leitura_segundos / 3600).toFixed(1)} / 5 hours
               </p>
             </div>
           ) : null}
 
 
           <div className={`mt-6 p-4 ${cardInset}`}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#556B45]">
-                  Inactivity deductions
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-black/60">
-                  One point is deducted for each full day without an authenticated visit.
-                </p>
-              </div>
-              <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-red-700">
-                {pointMovementsError ? "— pts" : `-${totalInactivityDeduction} pts`}
-              </span>
-            </div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#556B45]">
+              Points history
+            </p>
 
             {pointMovementsError ? (
               <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">
                 {pointMovementsError}
               </p>
-            ) : recentInactivityMovements.length > 0 ? (
-              <ul className="mt-3">
-                {recentInactivityMovements.map((movement) => (
+            ) : recentPointMovements.length > 0 ? (
+                <ul className="mt-3">
+                {recentPointMovements.map((movement) => (
                   <li
                     className="flex items-center justify-between gap-3 border-t border-black/10 py-2 first:border-t-0 first:pt-0 last:pb-0"
                     key={movement.id_movimento}
                   >
                     <div>
-                      <p className="text-xs font-semibold text-[#1E2E4F]">Missed reading day</p>
+                      <p className="text-xs font-semibold text-[#1E2E4F]">{pointMovementLabel(movement)}</p>
                       <p className="text-[11px] text-black/55">
                         {formatPointDate(movement.data_referencia ?? movement.data_hora)}
                       </p>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-red-700">
-                      {movement.quantidade} pts
+                    <span className="font-mono text-xs font-semibold text-[#1E2E4F]">
+                      {formatPoints(movement.quantidade)}
                     </span>
                   </li>
                 ))}
-              </ul>
+                </ul>
             ) : (
               <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-xs text-black/60">
-                No inactivity deductions recorded. Keep your reading streak going.
+                No points recorded yet. Read to start earning points.
               </p>
             )}
 
-            {inactivityMovements.length > recentInactivityMovements.length ? (
-              <p className="mt-2 text-right text-[11px] text-black/50">
-                Showing the latest {recentInactivityMovements.length} of {inactivityMovements.length}
-              </p>
-            ) : null}
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-5">
@@ -593,6 +662,25 @@ export default function ProfileEditor({
             </Link>
             <LogoutButton />
           </div>
+        </section>
+
+        <section aria-labelledby="demo-progression-heading" className={`${card} p-6 sm:p-8`}>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#556B45]">
+            Demo controls
+          </p>
+          <h2 className="mt-2 font-serif text-2xl text-black" id="demo-progression-heading">
+            Try levels and points
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-black/60">
+            Adjust your own points or jump between levels. Reading time is unchanged.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button className="rounded-full border border-black/15 bg-white/75 px-3 py-2 text-sm font-semibold text-[#1E2E4F] disabled:cursor-not-allowed disabled:opacity-45" disabled={demoPending || savedProfile.pontos_leitura <= 0} onClick={() => void adjustProgression("remove_point")} type="button">− Point</button>
+            <button className="rounded-full border border-black/15 bg-white/75 px-3 py-2 text-sm font-semibold text-[#1E2E4F] disabled:cursor-not-allowed disabled:opacity-45" disabled={demoPending} onClick={() => void adjustProgression("add_point")} type="button">+ Point</button>
+            <button className="rounded-full border border-black/15 bg-white/75 px-3 py-2 text-sm font-semibold text-[#1E2E4F] disabled:cursor-not-allowed disabled:opacity-45" disabled={demoPending || savedProfile.numero_nivel <= 1} onClick={() => void adjustProgression("level_down")} type="button">− Level</button>
+            <button className="rounded-full border border-black/15 bg-white/75 px-3 py-2 text-sm font-semibold text-[#1E2E4F] disabled:cursor-not-allowed disabled:opacity-45" disabled={demoPending || savedProfile.numero_nivel >= 8} onClick={() => void adjustProgression("level_up")} type="button">+ Level</button>
+          </div>
+          {demoMessage ? <p className="mt-3 text-xs text-black/70" role="status">{demoMessage}</p> : null}
         </section>
       </aside>
 
@@ -841,7 +929,7 @@ export default function ProfileEditor({
           <fieldset className="border-t border-black/10 pt-6">
             <legend className={labelClassName}>Illustrated Profile Avatar</legend>
             <p className="mt-1 text-xs leading-relaxed text-black/60">
-              Choose the illustrated portrait shown inside your profile ring. All avatars are available to every reader for now.
+              Choose a portrait. More avatars unlock as you gain reading levels.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -882,11 +970,13 @@ export default function ProfileEditor({
                 </div>
               </button>
 
-              {PROFILE_AVATARS.map((avatar) => {
+              {sortIllustratedAssets(PROFILE_AVATARS, "avatars").map((avatar) => {
                 const isSelected = selectedProfileAvatarId === avatar.id;
+                const { locked, requiredLevel, premium } = illustratedAssetState("avatars", avatar.id);
                 return (
                   <button
                     aria-pressed={isSelected}
+                    disabled={locked}
                     className={`flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition ${
                       isSelected
                         ? "border-[#1E2E4F] bg-white ring-2 ring-[#1E2E4F]/20 shadow-xs"
@@ -902,7 +992,7 @@ export default function ProfileEditor({
                     }}
                     type="button"
                   >
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-black/10 bg-[#D9E1F1]">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-black/10 bg-[#D9E1F1]">
                       <Image
                         alt=""
                         aria-hidden="true"
@@ -912,6 +1002,7 @@ export default function ProfileEditor({
                         unoptimized
                         width={176}
                       />
+                      {locked ? <AssetLock level={requiredLevel ?? 1} premium={premium && !savedProfile.is_premium} /> : null}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -923,7 +1014,7 @@ export default function ProfileEditor({
                         ) : null}
                       </div>
                       <p className="mt-0.5 font-mono text-[11px] text-[#556B45]">
-                        Available to all readers
+                        {premium ? "Premium exclusive" : requiredLevel ? `${locked ? "Unlocks at" : "Unlocked at"} level ${requiredLevel}` : "Unlock information unavailable"}
                       </p>
                     </div>
                   </button>
@@ -936,7 +1027,7 @@ export default function ProfileEditor({
           <fieldset className="border-t border-black/10 pt-6">
             <legend className={labelClassName}>Profile Ring</legend>
             <p className="mt-1 text-xs leading-relaxed text-black/60">
-              Pick a decorative ring for your avatar. All rings are available to every reader for now.
+              Pick a decorative ring. More rings unlock as you gain reading levels.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -977,11 +1068,13 @@ export default function ProfileEditor({
                 </div>
               </button>
 
-              {PROFILE_RINGS.map((ring) => {
+              {sortIllustratedAssets(PROFILE_RINGS, "rings").map((ring) => {
                 const isSelected = selectedRingId === ring.id;
+                const { locked, requiredLevel, premium, publication } = illustratedAssetState("rings", ring.id);
                 return (
                   <button
                     aria-pressed={isSelected}
+                    disabled={locked}
                     className={`flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition ${
                       isSelected
                         ? "border-[#1E2E4F] bg-white ring-2 ring-[#1E2E4F]/20 shadow-xs"
@@ -997,7 +1090,7 @@ export default function ProfileEditor({
                     }}
                     type="button"
                   >
-                    <div className="relative h-14 w-14 shrink-0 rounded-full bg-[#D9E1F1]">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[#D9E1F1]">
                       <Image
                         alt=""
                         aria-hidden="true"
@@ -1007,6 +1100,7 @@ export default function ProfileEditor({
                         unoptimized
                         width={56}
                       />
+                      {locked ? <AssetLock level={requiredLevel ?? 1} premium={premium && !savedProfile.is_premium} publication={publication} /> : null}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -1018,7 +1112,7 @@ export default function ProfileEditor({
                         ) : null}
                       </div>
                       <p className="mt-0.5 font-mono text-[11px] text-[#556B45]">
-                        Available to all readers
+                        {publication ? (locked ? "Publish a book to unlock" : "Unlocked by publishing a book") : premium ? "Premium exclusive" : requiredLevel ? `${locked ? "Unlocks at" : "Unlocked at"} level ${requiredLevel}` : "Unlock information unavailable"}
                       </p>
                     </div>
                   </button>
@@ -1031,7 +1125,7 @@ export default function ProfileEditor({
           <fieldset className="border-t border-black/10 pt-6">
             <legend className={labelClassName}>Background Theme</legend>
             <p className="mt-1 text-xs leading-relaxed text-black/60">
-              Choose the background used across your signed-in experience. All themes are available to every reader for now.
+              Choose a background. More themes unlock as you gain reading levels.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1069,11 +1163,13 @@ export default function ProfileEditor({
                 </div>
               </button>
 
-              {PROFILE_BACKGROUNDS.map((background) => {
+              {sortIllustratedAssets(PROFILE_BACKGROUNDS, "backgrounds").map((background) => {
                 const isSelected = selectedBackgroundId === background.id;
+                const { locked, requiredLevel, premium } = illustratedAssetState("backgrounds", background.id);
                 return (
                   <button
                     aria-pressed={isSelected}
+                    disabled={locked}
                     className={`overflow-hidden rounded-2xl border text-left transition ${
                       isSelected
                         ? "border-[#1E2E4F] bg-white ring-2 ring-[#1E2E4F]/20 shadow-xs"
@@ -1099,6 +1195,7 @@ export default function ProfileEditor({
                         src={background.src}
                         unoptimized
                       />
+                      {locked ? <AssetLock level={requiredLevel ?? 1} premium={premium && !savedProfile.is_premium} /> : null}
                     </div>
                     <div className="flex items-center justify-between gap-3 p-3.5">
                       <div className="min-w-0">
@@ -1106,7 +1203,7 @@ export default function ProfileEditor({
                           {background.label}
                         </span>
                         <span className="mt-0.5 block font-mono text-[11px] text-[#556B45]">
-                          Available to all readers
+                          {premium ? "Premium exclusive" : requiredLevel ? `${locked ? "Unlocks at" : "Unlocked at"} level ${requiredLevel}` : "Unlock information unavailable"}
                         </span>
                       </div>
                       {isSelected ? (

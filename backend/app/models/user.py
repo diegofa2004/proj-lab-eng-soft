@@ -60,6 +60,9 @@ class User(Base):
         nullable=False,
         server_default=func.current_timestamp(),
     )
+    inactivity_checked_through: Mapped[date | None] = mapped_column(
+        "inatividade_verificada_ate", nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         "criado_em",
         DateTime(timezone=True),
