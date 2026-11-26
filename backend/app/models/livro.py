@@ -44,12 +44,17 @@ class Livro(Base):
     titulo: Mapped[str] = mapped_column(String(300), nullable=False)
     descricao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
     gutenberg_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
-    data_publicacao: Mapped[date] = mapped_column(Date, nullable=False)
+    id_historia: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.livro.id_livro", ondelete="RESTRICT"), nullable=True
+    )
+    data_publicacao: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ano_publicacao_original: Mapped[int | None] = mapped_column(Integer, nullable=True)
     arquivo_conteudo: Mapped[str] = mapped_column(Text, nullable=False)
     # A stable, content-based estimate (300 words per page), unlike EPUB locations.
     paginas_padrao: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total_paginas: Mapped[int] = mapped_column(Integer, nullable=False)
     origem: Mapped[str] = mapped_column(String(10), nullable=False)
+    is_adult: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     status_publicacao: Mapped[str] = mapped_column(
         String(15), nullable=False, server_default=text("'rascunho'")
     )

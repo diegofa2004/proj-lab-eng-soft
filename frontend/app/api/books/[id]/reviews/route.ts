@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { getBackendUrl } from "@/app/lib/books";
+import { getBackendUrl, getBookAccessHeaders } from "@/app/lib/books";
 import { accessTokenCookieName } from "@/app/lib/session";
 
 type RouteContext = {
@@ -18,12 +18,16 @@ export async function GET(_request: Request, context: RouteContext) {
 
   try {
     const backendResponse = await fetch(`${getBackendUrl()}/books/${bookId}/reviews`, {
+      headers: await getBookAccessHeaders(),
       cache: "no-store",
     });
     const responseBody = await backendResponse.text();
 
     try {
-      return NextResponse.json(JSON.parse(responseBody), { status: backendResponse.status });
+      return NextResponse.json(JSON.parse(responseBody), {
+        status: backendResponse.status,
+        headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+      });
     } catch {
       return NextResponse.json(
         { detail: responseBody || "The reviews service returned an invalid response." },

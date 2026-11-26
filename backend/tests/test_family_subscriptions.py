@@ -51,7 +51,7 @@ def create_reader(db, username: str, email: str, birth_date: date = date(1990, 1
 
 def test_family_checkout_grants_premium_to_registered_members(family_db):
     owner = create_reader(family_db, "owner", "owner@example.com")
-    member = create_reader(family_db, "member", "member@example.com")
+    member = create_reader(family_db, "member", "member@example.com", date.today())
     family_db.add(
         Plano(
             nome="Family",
@@ -115,6 +115,14 @@ def test_family_checkout_rejects_underage_holder(family_db):
             )
     finally:
         settings.DEMO_BILLING = original_demo_billing
+
+
+@pytest.mark.parametrize("plan_id", [None, 1, 2])
+def test_underage_reader_cannot_subscribe_even_through_legacy_checkout(plan_id):
+    reader = User(birth_date=date.today())
+    with pytest.raises(HTTPException, match="at least 18") as error:
+        purchase_plan(None, reader, plan_id)
+    assert error.value.status_code == 403
 
 
 def test_family_checkout_requires_an_additional_registered_reader(family_db):

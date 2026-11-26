@@ -44,10 +44,12 @@ class LivroPublic(PublicSchema):
     id_livro: int
     titulo: str
     descricao: str
-    data_publicacao: date
+    data_publicacao: date | None
+    ano_publicacao_original: int | None = None
     arquivo_conteudo: str
     total_paginas: int
     origem: OrigemLivro
+    is_adult: bool = False
     status_publicacao: StatusPublicacao
     status_bloqueado: bool
     id_publicador: int | None

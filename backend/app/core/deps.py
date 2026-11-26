@@ -1,13 +1,14 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
 from app.db.session import get_db
+from app.models.leitura_diaria import LeituraDiaria
 from app.models.movimento_pontos import MovimentoPontos
 from app.models.user import User
 
@@ -15,9 +16,15 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def record_activity(db: Session, user: User) -> None:
-    """Record a real authenticated visit and charge only elapsed inactive days."""
+    """Charge completed UTC days with no reading points, once per day."""
     today = datetime.now(UTC).date()
-    if user.last_activity.date() >= today:
+    yesterday = today - timedelta(days=1)
+    checked = user.inactivity_checked_through
+    if (
+        checked is not None
+        and checked >= yesterday
+        and user.last_activity.astimezone(UTC).date() >= today
+    ):
         return
     user = db.scalar(
         select(User)
@@ -25,19 +32,59 @@ def record_activity(db: Session, user: User) -> None:
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    if user.last_activity.date() >= today:
-        return
-    inactive_days = max(0, (today - user.last_activity.date()).days - 1)
-    if inactive_days:
-        db.add(
-            MovimentoPontos(
-                id_usuario=user.id,
-                quantidade=-inactive_days,
-                motivo="inatividade",
-                data_referencia=today,
-                chave_evento=f"inactivity:{user.id}:{today.isoformat()}",
+    checked = user.inactivity_checked_through or yesterday
+    balance = (
+        db.scalar(
+            select(func.coalesce(func.sum(MovimentoPontos.quantidade), 0)).where(
+                MovimentoPontos.id_usuario == user.id
             )
         )
+        or 0
+    )
+    remaining = max(0, int(balance))
+    if checked < yesterday and remaining:
+        day_expression = func.coalesce(
+            MovimentoPontos.data_referencia,
+            cast(func.timezone("UTC", MovimentoPontos.data_hora), Date),
+        )
+        earned_days = set(
+            db.scalars(
+                select(day_expression)
+                .where(
+                    MovimentoPontos.id_usuario == user.id,
+                    MovimentoPontos.motivo == "leitura",
+                    MovimentoPontos.quantidade > 0,
+                    day_expression > checked,
+                    day_expression <= yesterday,
+                )
+                .distinct()
+            )
+        )
+        earned_days.update(
+            db.scalars(
+                select(LeituraDiaria.data_referencia).where(
+                    LeituraDiaria.id_usuario == user.id,
+                    LeituraDiaria.tempo_ativo_segundos >= 600,
+                    LeituraDiaria.data_referencia > checked,
+                    LeituraDiaria.data_referencia <= yesterday,
+                )
+            )
+        )
+        day = checked + timedelta(days=1)
+        while day <= yesterday and remaining:
+            if day not in earned_days:
+                db.add(
+                    MovimentoPontos(
+                        id_usuario=user.id,
+                        quantidade=-1,
+                        motivo="inatividade",
+                        data_referencia=day,
+                        chave_evento=f"reading-inactivity:{user.id}:{day.isoformat()}",
+                    )
+                )
+                remaining -= 1
+            day += timedelta(days=1)
+    user.inactivity_checked_through = yesterday
     user.last_activity = datetime.now(UTC)
     db.commit()
 
@@ -78,7 +125,9 @@ def get_current_user(
 
 
 def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
-    if not current_user.is_admin or current_user.is_blocked:
+    from app.content_rating import is_adult
+
+    if not current_user.is_admin or current_user.is_blocked or not is_adult(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Administrator privileges required."
         )

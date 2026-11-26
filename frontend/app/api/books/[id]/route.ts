@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { getBackendUrl } from "@/app/lib/books";
+import { isSameOriginRequest } from "@/app/api/_lib/subscription";
+import { getBackendUrl, getBookAccessHeaders } from "@/app/lib/books";
 import { accessTokenCookieName } from "@/app/lib/session";
 
 type RouteContext = {
@@ -18,12 +19,16 @@ export async function GET(_request: Request, context: RouteContext) {
 
   try {
     const backendResponse = await fetch(`${getBackendUrl()}/books/${bookId}`, {
+      headers: await getBookAccessHeaders(),
       cache: "no-store",
     });
     const responseBody = await backendResponse.text();
 
     try {
-      return NextResponse.json(JSON.parse(responseBody), { status: backendResponse.status });
+      return NextResponse.json(JSON.parse(responseBody), {
+        status: backendResponse.status,
+        headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+      });
     } catch {
       return NextResponse.json(
         { detail: responseBody || "The catalog service returned an invalid response." },
@@ -50,8 +55,7 @@ async function forwardBookUpdate(
     return NextResponse.json({ detail: "Invalid book ID." }, { status: 422 });
   }
 
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ detail: "Invalid request origin." }, { status: 403 });
   }
 

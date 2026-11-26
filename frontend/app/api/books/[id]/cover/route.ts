@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getBackendUrl } from "@/app/lib/books";
+import { getBackendUrl, getBookAccessHeaders } from "@/app/lib/books";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -15,6 +15,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
   try {
     const backendResponse = await fetch(`${getBackendUrl()}/v2/books/${bookId}/cover`, {
+      headers: await getBookAccessHeaders(),
       cache: "no-store",
     });
     if (!backendResponse.ok || !backendResponse.body) {
@@ -23,7 +24,8 @@ export async function GET(_request: Request, context: RouteContext) {
     return new NextResponse(backendResponse.body, {
       headers: {
         "Content-Type": backendResponse.headers.get("Content-Type") ?? "image/jpeg",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, no-store",
+        "Vary": "Cookie",
       },
     });
   } catch {

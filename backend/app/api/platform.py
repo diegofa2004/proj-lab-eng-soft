@@ -5,18 +5,20 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user
+from app.content_rating import is_adult, visible_book_filter
+from app.core.deps import get_current_user, optional_reader
 from app.db.base import Livro, User
 from app.db.session import get_db
 
 DB = Annotated[Session, Depends(get_db)]
 Reader = Annotated[User, Depends(get_current_user)]
+OptionalReader = Annotated[User | None, Depends(optional_reader)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 
 
 def require_admin(user: Reader) -> User:
-    if not user.is_admin:
+    if not user.is_admin or not is_adult(user):
         raise HTTPException(403, "Administrator required")
     return user
 
@@ -41,12 +43,12 @@ def save(db, row):
     return row
 
 
-def public_book(db, book_id):
+def public_book(db, book_id, user=None):
     return require(
         db.scalar(
-            select(Livro).filter_by(
-                id_livro=book_id, status_publicacao="publicado", status_bloqueado=False
-            )
+            select(Livro)
+            .where(visible_book_filter(user))
+            .filter_by(id_livro=book_id, status_publicacao="publicado", status_bloqueado=False)
         )
     )
 

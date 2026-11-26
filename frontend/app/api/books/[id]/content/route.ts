@@ -35,6 +35,8 @@ export async function GET(_request: Request, context: RouteContext) {
       headers: {
         "Content-Type": backendResponse.headers.get("Content-Type") ?? "application/epub+zip",
         "Content-Disposition": backendResponse.headers.get("Content-Disposition") ?? "attachment",
+        "Cache-Control": "private, no-store",
+        "Vary": "Cookie",
       },
     });
   } catch {

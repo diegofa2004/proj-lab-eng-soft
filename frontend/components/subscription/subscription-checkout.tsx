@@ -216,7 +216,9 @@ export default function SubscriptionCheckout({
   }, [activeSubscription, latestCheckoutReceipt, payments]);
 
   const isSubmitting = checkoutStatus === "submitting";
-  const canPublish = isPremium || (!cancelledInSession && initialProfile.pode_publicar);
+  const canPublish = isPremium || initialProfile.is_admin ||
+    (!cancelledInSession && initialProfile.pode_publicar) ||
+    (initialProfile.pontos_leitura >= 24 && initialProfile.tempo_leitura_segundos >= 18000);
 
   function handleSelectPlan(plan: SubscriptionPlan) {
     setSelectedPlanId(plan.id_plano);
@@ -257,7 +259,7 @@ export default function SubscriptionCheckout({
   async function handleCheckout(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (availablePlans.length === 0 || isSwitchingPlan || isSubmitting || cancellingId !== null) {
+    if (!initialProfile.can_subscribe || availablePlans.length === 0 || isSwitchingPlan || isSubmitting || cancellingId !== null) {
       return;
     }
 
@@ -619,6 +621,12 @@ export default function SubscriptionCheckout({
             </p>
           </div>
 
+          {!initialProfile.can_subscribe ? (
+            <p className="mt-5 rounded-xl border border-amber-500/35 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+              You must be at least 18 years old to subscribe to Premium. A family plan may include younger readers.
+            </p>
+          ) : null}
+
           {/* Billing Mode Notice Banner */}
           <div className="mt-6">
             {initialBillingConfig.demo_billing ? (
@@ -730,7 +738,7 @@ export default function SubscriptionCheckout({
                       <div className="mt-4 border-t border-black/10 pt-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                           <span className="font-mono uppercase tracking-wider text-black/60">
-                            {isFamily ? "Adult holder (18+) required" : "No group setup needed"}
+                            {isFamily ? "Adult holder (18+) required" : "Adult (18+) account required"}
                           </span>
                           <span
                             className={`font-semibold ${
@@ -749,7 +757,7 @@ export default function SubscriptionCheckout({
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-5">
                 <button
                   className="rounded-full bg-[#1E2E4F] px-7 py-2.5 text-xs font-semibold text-white transition hover:bg-[#15223B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2E4F] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-                  disabled={isSwitchingPlan || cancellingId !== null}
+                  disabled={!initialProfile.can_subscribe || isSwitchingPlan || cancellingId !== null}
                   onClick={() =>
                     router.push(`/subscription/checkout?plan=${selectedPlan.id_plano}`)
                   }
@@ -979,7 +987,7 @@ export default function SubscriptionCheckout({
               <button
                 className="rounded-full bg-[#1E2E4F] px-7 py-2.5 text-xs font-semibold text-white transition hover:bg-[#15223B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2E4F] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
                 disabled={
-                  availablePlans.length === 0 || isSubmitting || isSwitchingPlan || cancellingId !== null
+                  !initialProfile.can_subscribe || availablePlans.length === 0 || isSubmitting || isSwitchingPlan || cancellingId !== null
                 }
                 type="submit"
               >

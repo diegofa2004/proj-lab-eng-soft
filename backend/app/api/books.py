@@ -1,15 +1,17 @@
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import Field
-from sqlalchemy import delete, func, or_, select
+from pydantic import BaseModel, Field
+from sqlalchemy import case, column, delete, func, or_, select, table
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.endpoints.catalog import grant_publish
 from app.api.platform import lock_reader, save
 from app.api.reading_progress import apply_reading_progress
-from app.core.deps import get_current_user
+from app.content_rating import visible_book_filter
+from app.core.deps import get_current_user, optional_reader
 from app.db.session import get_db
 from app.models.acesso_livro import AcessoLivro
 from app.models.autor import Autor
@@ -45,6 +47,19 @@ class CatalogBookPublic(LivroPublic):
     autores: list[AutorPublic] = Field(default_factory=list)
     generos: list[GeneroPublic] = Field(default_factory=list)
     generos_canonicos: list[GeneroCanonicoPublic] = Field(default_factory=list)
+
+
+class CatalogSearchBook(CatalogBookPublic):
+    nota_media: float
+    total_avaliacoes: int
+    total_acessos: int
+
+
+class CatalogSearchPage(BaseModel):
+    items: list[CatalogSearchBook]
+    total: int
+    page: int
+    page_size: int
 
 
 def catalog_books(db: Session, books: list[Livro]) -> list[dict]:
@@ -102,12 +117,13 @@ def catalog_books(db: Session, books: list[Livro]) -> list[dict]:
     ]
 
 
-def get_public_book(db: Session, book_id: int) -> Livro:
+def get_public_book(db: Session, book_id: int, user: User | None = None) -> Livro:
     book = db.scalar(
         select(Livro).where(
             Livro.id_livro == book_id,
             Livro.status_publicacao == "publicado",
             Livro.status_bloqueado.is_(False),
+            visible_book_filter(user),
         )
     )
     if book is None:
@@ -130,10 +146,12 @@ def search_books(
     publication_date: date | None = None,
     sort: str | None = Query(default=None, pattern="^(popularity|rating)$"),
     db: Session = Depends(get_db),
+    user: User | None = Depends(optional_reader),
 ) -> list[dict]:
     query = select(Livro).where(
         Livro.status_publicacao == "publicado",
         Livro.status_bloqueado.is_(False),
+        visible_book_filter(user),
     )
     if title:
         query = query.where(Livro.titulo.ilike(f"%{title}%"))
@@ -170,6 +188,9 @@ def search_books(
                 )
             )
         )
+    publication_year = func.coalesce(
+        func.extract("year", Livro.data_publicacao), Livro.ano_publicacao_original
+    )
     if sort == "popularity":
         count = (
             select(func.count(AcessoLivro.id_acesso))
@@ -187,13 +208,130 @@ def search_books(
         )
         query = query.order_by(func.coalesce(average, 0).desc(), Livro.id_livro.desc())
     else:
-        query = query.order_by(Livro.data_publicacao.desc(), Livro.id_livro.desc())
+        query = query.order_by(
+            publication_year.desc().nullslast(),
+            Livro.data_publicacao.desc().nullslast(),
+            Livro.id_livro.desc(),
+        )
     return catalog_books(db, list(db.scalars(query).all()))
 
 
+@router.get("/search", response_model=CatalogSearchPage)
+def search_catalog_page(
+    db: Session = Depends(get_db),
+    user: User | None = Depends(optional_reader),
+    q: str = Query(default="", max_length=200),
+    author: str = Query(default="", max_length=200),
+    genre: str = Query(default="", max_length=200),
+    source: Literal["catalogo", "usuario"] | None = None,
+    min_rating: int = Query(default=0, ge=0, le=5),
+    sort: Literal["relevance", "popularity", "rating", "newest", "oldest", "title"] = "relevance",
+    page: int = Query(default=1, ge=1, le=1000000),
+    page_size: int = Query(default=12, ge=1, le=100),
+) -> dict:
+    public = table(
+        "v_catalogo_publico",
+        column("id_livro"),
+        column("nota_media"),
+        column("total_avaliacoes"),
+        column("total_acessos"),
+        schema="plataforma",
+    )
+    base = (
+        select(Livro, public.c.nota_media, public.c.total_avaliacoes, public.c.total_acessos)
+        .join(public, Livro.id_livro == public.c.id_livro)
+        .where(visible_book_filter(user))
+    )
+    if q:
+        base = base.where(
+            or_(
+                Livro.titulo.ilike(f"%{q}%"),
+                Livro.id_livro.in_(
+                    select(LivroAutor.id_livro).join(Autor).where(Autor.nome.ilike(f"%{q}%"))
+                ),
+            )
+        )
+    if author:
+        base = base.where(
+            Livro.id_livro.in_(
+                select(LivroAutor.id_livro).join(Autor).where(Autor.nome.ilike(f"%{author}%"))
+            )
+        )
+    if genre:
+        base = base.where(
+            Livro.id_livro.in_(
+                select(LivroGeneroCanonico.id_livro)
+                .join(GeneroCanonico)
+                .where(
+                    or_(GeneroCanonico.nome.ilike(genre), GeneroCanonico.slug.ilike(genre)),
+                    GeneroCanonico.ativo.is_(True),
+                )
+            )
+        )
+    if source:
+        base = base.where(Livro.origem == source)
+    if min_rating:
+        base = base.where(public.c.nota_media >= min_rating)
+
+    publication_year = func.coalesce(
+        func.extract("year", Livro.data_publicacao), Livro.ano_publicacao_original
+    )
+    orders = {
+        "popularity": (
+            public.c.total_acessos.desc(),
+            public.c.nota_media.desc(),
+            Livro.id_livro.desc(),
+        ),
+        "rating": (
+            public.c.nota_media.desc(),
+            public.c.total_avaliacoes.desc(),
+            public.c.total_acessos.desc(),
+            Livro.id_livro.desc(),
+        ),
+        "newest": (
+            publication_year.desc().nullslast(),
+            Livro.data_publicacao.desc().nullslast(),
+            Livro.id_livro.asc(),
+        ),
+        "oldest": (
+            publication_year.asc().nullslast(),
+            Livro.data_publicacao.asc().nullslast(),
+            Livro.id_livro.asc(),
+        ),
+        "title": (func.lower(Livro.titulo).asc(), Livro.id_livro.asc()),
+    }
+    default_order = (
+        publication_year.desc().nullslast(),
+        Livro.data_publicacao.desc().nullslast(),
+        Livro.id_livro.desc(),
+    )
+    if q:
+        default_order = (case((Livro.titulo.ilike(f"{q}%"), 0), else_=1), *default_order)
+    query = (
+        base.add_columns(func.count().over().label("total"))
+        .order_by(*orders.get(sort, default_order))
+        .limit(page_size)
+        .offset((page - 1) * page_size)
+    )
+    rows = db.execute(query).all()
+    total = (
+        int(rows[0].total)
+        if rows
+        else int(db.scalar(base.with_only_columns(func.count()).order_by(None)) or 0)
+    )
+    books = catalog_books(db, [row[0] for row in rows])
+    for book, row in zip(books, rows):
+        book.update(
+            nota_media=float(row[1]), total_avaliacoes=int(row[2]), total_acessos=int(row[3])
+        )
+    return {"items": books, "total": total, "page": page, "page_size": page_size}
+
+
 @router.get("/{book_id}", response_model=CatalogBookPublic)
-def get_book(book_id: int, db: Session = Depends(get_db)) -> dict:
-    return catalog_books(db, [get_public_book(db, book_id)])[0]
+def get_book(
+    book_id: int, db: Session = Depends(get_db), user: User | None = Depends(optional_reader)
+) -> dict:
+    return catalog_books(db, [get_public_book(db, book_id, user)])[0]
 
 
 @router.post("", response_model=LivroPublic, status_code=status.HTTP_201_CREATED)
@@ -231,12 +369,14 @@ def read_book(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Livro:
-    return get_public_book(db, book_id)
+    return get_public_book(db, book_id, user)
 
 
 @router.get("/{book_id}/reviews", response_model=list[AvaliacaoPublic])
-def get_reviews(book_id: int, db: Session = Depends(get_db)) -> list[Avaliacao]:
-    get_public_book(db, book_id)
+def get_reviews(
+    book_id: int, db: Session = Depends(get_db), user: User | None = Depends(optional_reader)
+) -> list[Avaliacao]:
+    get_public_book(db, book_id, user)
     return list(
         db.scalars(
             select(Avaliacao).where(Avaliacao.id_livro == book_id, Avaliacao.is_removida.is_(False))
@@ -253,7 +393,7 @@ def create_review(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Avaliacao:
-    get_public_book(db, book_id)
+    get_public_book(db, book_id, user)
     review = Avaliacao(
         id_usuario=user.id, id_livro=book_id, nota=payload.nota, texto_revisao=payload.texto_revisao
     )
@@ -275,7 +415,11 @@ def delete_review(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict[str, str]:
-    review = db.get(Avaliacao, review_id)
+    review = db.scalar(
+        select(Avaliacao)
+        .join(Livro)
+        .where(Avaliacao.id_avaliacao == review_id, visible_book_filter(user))
+    )
     if review is None or review.is_removida:
         raise HTTPException(status_code=404, detail="Review not found")
     if review.id_usuario != user.id and not user.is_admin:
@@ -291,7 +435,13 @@ def get_favorites(
 ) -> list[ItemLista]:
     return list(
         db.scalars(
-            select(ItemLista).where(ItemLista.id_usuario == user.id, ItemLista.tipo == "favorito")
+            select(ItemLista)
+            .join(Livro)
+            .where(
+                ItemLista.id_usuario == user.id,
+                ItemLista.tipo == "favorito",
+                visible_book_filter(user),
+            )
         ).all()
     )
 
@@ -302,7 +452,13 @@ def get_to_read(
 ) -> list[ItemLista]:
     return list(
         db.scalars(
-            select(ItemLista).where(ItemLista.id_usuario == user.id, ItemLista.tipo == "ler_depois")
+            select(ItemLista)
+            .join(Livro)
+            .where(
+                ItemLista.id_usuario == user.id,
+                ItemLista.tipo == "ler_depois",
+                visible_book_filter(user),
+            )
         ).all()
     )
 
@@ -313,7 +469,7 @@ def add_to_list(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> ItemLista:
-    get_public_book(db, payload.id_livro)
+    get_public_book(db, payload.id_livro, user)
     item = ItemLista(id_usuario=user.id, id_livro=payload.id_livro, tipo=payload.tipo)
     db.add(item)
     try:
@@ -351,7 +507,13 @@ def remove_from_list(
 def get_notes(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> list[NotaPessoal]:
-    return list(db.scalars(select(NotaPessoal).where(NotaPessoal.id_usuario == user.id)).all())
+    return list(
+        db.scalars(
+            select(NotaPessoal)
+            .join(Livro)
+            .where(NotaPessoal.id_usuario == user.id, visible_book_filter(user))
+        ).all()
+    )
 
 
 @users_router.post("/notes", response_model=NotaPessoalPublic, status_code=status.HTTP_201_CREATED)
@@ -360,7 +522,7 @@ def create_note(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> NotaPessoal:
-    get_public_book(db, payload.id_livro)
+    get_public_book(db, payload.id_livro, user)
     note = NotaPessoal(id_usuario=user.id, **payload.model_dump())
     db.add(note)
     db.commit()
@@ -376,7 +538,13 @@ def update_note(
     user: User = Depends(get_current_user),
 ) -> NotaPessoal:
     note = db.scalar(
-        select(NotaPessoal).where(NotaPessoal.id_nota == note_id, NotaPessoal.id_usuario == user.id)
+        select(NotaPessoal)
+        .join(Livro)
+        .where(
+            NotaPessoal.id_nota == note_id,
+            NotaPessoal.id_usuario == user.id,
+            visible_book_filter(user),
+        )
     )
     if note is None:
         raise HTTPException(status_code=404, detail="Note not found")
@@ -392,7 +560,13 @@ def delete_note(
     note_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> dict[str, str]:
     note = db.scalar(
-        select(NotaPessoal).where(NotaPessoal.id_nota == note_id, NotaPessoal.id_usuario == user.id)
+        select(NotaPessoal)
+        .join(Livro)
+        .where(
+            NotaPessoal.id_nota == note_id,
+            NotaPessoal.id_usuario == user.id,
+            visible_book_filter(user),
+        )
     )
     if note is None:
         raise HTTPException(status_code=404, detail="Note not found")
@@ -405,6 +579,7 @@ def delete_note(
 def get_progress(
     book_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> ProgressoLeitura:
+    get_public_book(db, book_id, user)
     progress = db.scalar(
         select(ProgressoLeitura).where(
             ProgressoLeitura.id_livro == book_id, ProgressoLeitura.id_usuario == user.id
@@ -422,7 +597,7 @@ def update_progress(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> ProgressoLeitura:
-    book = get_public_book(db, book_id)
+    book = get_public_book(db, book_id, user)
     if "concluido_em" in payload.model_fields_set:
         raise HTTPException(
             status_code=422, detail="Completion is calculated from reading progress"

@@ -9,11 +9,11 @@ export default async function OnboardingPage() {
   const currentUser = await getOptionalCurrentUser();
   if (!currentUser) redirect("/login");
   if (currentUser.onboarding_generos_concluido) redirect("/home");
-  const genres = await getGenres();
+  const genres = await getGenres(true);
 
   return (
     <main className={pageBody}>
-      <div className={`${pageContainer} py-6 sm:py-10`}>
+      <div className={`${pageContainer} livrusp-themed-surface py-6 sm:py-10`}>
         <div className="mb-10 flex items-center justify-between">
           <LivruspHeaderLogo />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#556B45]">

@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Response
 from sqlalchemy import func, select
 
-from app.api.platform import DB, Admin, require, save
+from app.api.platform import DB, Admin, OptionalReader, require, save
+from app.content_rating import ADULT_GENRE_SLUG, is_adult
 from app.models.asset_perfil import AssetPerfil
 from app.models.autor import Autor
 from app.models.genero import Genero
@@ -49,12 +50,11 @@ def list_genres(db: DB):
 
 
 @router.get("/canonical-genres", response_model=list[GeneroCanonicoPublic])
-def list_canonical_genres(db: DB):
-    return db.scalars(
-        select(GeneroCanonico)
-        .where(GeneroCanonico.ativo.is_(True))
-        .order_by(GeneroCanonico.ordem_exibicao, GeneroCanonico.nome)
-    ).all()
+def list_canonical_genres(db: DB, user: OptionalReader, for_preferences: bool = False):
+    query = select(GeneroCanonico).where(GeneroCanonico.ativo.is_(True))
+    if for_preferences or not is_adult(user):
+        query = query.where(GeneroCanonico.slug != ADULT_GENRE_SLUG)
+    return db.scalars(query.order_by(GeneroCanonico.ordem_exibicao, GeneroCanonico.nome)).all()
 
 
 @router.get("/admin/canonical-genre-rules", response_model=list[RegraGeneroCanonicoPublic])
