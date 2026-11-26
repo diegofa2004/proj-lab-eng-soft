@@ -11,6 +11,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db.session import Base, get_db
 from app.main import app
 from app.models.asset_perfil import AssetPerfil
+from app.models.leitura_diaria import LeituraDiaria
+from app.models.movimento_pontos import MovimentoPontos
 from app.models.nivel import Nivel
 from app.models.user import User
 
@@ -25,7 +27,10 @@ def client(tmp_path):
     testing_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     Base.metadata.create_all(
         bind=engine,
-        tables=[Nivel.__table__, AssetPerfil.__table__, User.__table__],
+        tables=[
+            Nivel.__table__, AssetPerfil.__table__, User.__table__,
+            MovimentoPontos.__table__, LeituraDiaria.__table__,
+        ],
     )
 
     def override_get_db():

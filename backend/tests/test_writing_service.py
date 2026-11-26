@@ -22,6 +22,7 @@ def make_book(book_id: int = 1) -> Livro:
         arquivo_conteudo=f"/v2/books/{book_id}/content",
         total_paginas=10,
         origem="usuario",
+        is_adult=False,
         status_publicacao="rascunho",
         status_bloqueado=False,
         id_publicador=1,
