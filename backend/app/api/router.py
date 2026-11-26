@@ -7,7 +7,9 @@ from app.api.endpoints import (
     admin,
     auth,
     catalog,
+    friends,
     health,
+    premium_discovery,
     reading,
     recommendations,
     reference,
@@ -29,10 +31,12 @@ api_router.include_router(existing_admin.router)
 
 v2_router = APIRouter(prefix="/v2")
 v2_router.include_router(recommendations.router)
+v2_router.include_router(premium_discovery.router)
 for router in (
     auth.router,
     health.router,
     account.router,
+    friends.router,
     admin.router,
     catalog.router,
     reading.router,

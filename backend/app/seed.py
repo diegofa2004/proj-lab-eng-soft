@@ -15,7 +15,6 @@ from app.db.base import (
     Livro,
     LivroAutor,
     LivroGenero,
-    Nivel,
     Plano,
     User,
 )
@@ -218,7 +217,6 @@ def seed():
             ),
             nome="LivrUSP Premium Family and Friends",
         )
-        get_or_create(Nivel, dict(permite_publicar=True, nome="Autor"), pontos_minimos=5)
         get_or_create(
             AssetPerfil, dict(arquivo="/v2/demo/avatar.svg"), tipo="avatar", nome="Leitor"
         )

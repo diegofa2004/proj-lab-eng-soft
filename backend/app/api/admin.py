@@ -34,8 +34,24 @@ def update_book(
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ) -> Livro:
-    book = get_book(db, book_id)
+    book = db.scalar(
+        select(Livro)
+        .where(Livro.id_livro == book_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
     values = payload.model_dump(exclude_unset=True)
+    if book.id_historia is not None:
+        if "status_publicacao" in values and values["status_publicacao"] != book.status_publicacao:
+            raise HTTPException(
+                409, "Story publication status must be changed from the writing studio"
+            )
+        if book.status_publicacao in {"publicado", "arquivado"} and set(values) - {
+            "status_bloqueado"
+        }:
+            raise HTTPException(409, "Published and archived story editions cannot be edited")
     if (
         "arquivo_conteudo" in values
         and values["arquivo_conteudo"] != f"/v2/books/{book_id}/content"
@@ -48,6 +64,8 @@ def update_book(
     validate_page_count(db, book, new_total)
     if values.get("status_publicacao", book.status_publicacao) == "publicado":
         require_publication_ready(book, new_total)
+    if "data_publicacao" in values:
+        book.ano_publicacao_original = None
     for key, value in values.items():
         setattr(book, key, value)
     db.add(

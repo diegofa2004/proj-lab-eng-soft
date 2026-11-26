@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.api.endpoints.account import purchase_plan
 from app.api.platform import profile_stats
-from app.core.deps import get_current_user
+from app.content_rating import visible_book_filter
+from app.core.deps import get_current_user, optional_reader
 from app.db.session import get_db
 from app.models.livro import Livro
 from app.models.movimento_pontos import MovimentoPontos
@@ -21,13 +22,16 @@ premium_router = APIRouter(prefix="/premium", tags=["premium"])
 
 
 def user_points(db: Session, user_id: int) -> int:
-    return int(
-        db.scalar(
-            select(func.coalesce(func.sum(MovimentoPontos.quantidade), 0)).where(
-                MovimentoPontos.id_usuario == user_id
+    return max(
+        0,
+        int(
+            db.scalar(
+                select(func.coalesce(func.sum(MovimentoPontos.quantidade), 0)).where(
+                    MovimentoPontos.id_usuario == user_id
+                )
             )
-        )
-        or 0
+            or 0
+        ),
     )
 
 
@@ -85,14 +89,17 @@ def points(db: Session = Depends(get_db), user: User = Depends(get_current_user)
     total = user_points(db, user.id)
     level = db.scalar(
         select(Nivel)
-        .where(Nivel.pontos_minimos <= max(total, 0))
+        .where(
+            Nivel.pontos_minimos <= max(total, 0),
+            Nivel.pontos_minimos.in_([0, 6, 12, 24, 36, 48, 66, 84]),
+        )
         .order_by(Nivel.pontos_minimos.desc())
         .limit(1)
     )
     return {
         "points": total,
         "level": level.nome if level else None,
-        "publisher": bool(level and level.permite_publicar),
+        "publisher": bool(user.is_admin or profile_stats(db, user)["pode_publicar"]),
     }
 
 
@@ -112,7 +119,12 @@ def suggestions(
     return list(
         db.scalars(
             select(Livro)
-            .where(Livro.status_publicacao == "publicado", Livro.status_bloqueado.is_(False))
+            .where(
+                Livro.status_publicacao == "publicado",
+                Livro.status_bloqueado.is_(False),
+                Livro.origem == "catalogo",
+                visible_book_filter(user),
+            )
             .order_by(Livro.criado_em.desc())
             .limit(20)
         ).all()
@@ -135,20 +147,26 @@ def discover(db: Session = Depends(get_db), user: User = Depends(get_current_use
     return list(
         db.scalars(
             select(Livro).where(
-                Livro.status_publicacao == "publicado", Livro.status_bloqueado.is_(False)
+                Livro.status_publicacao == "publicado",
+                Livro.status_bloqueado.is_(False),
+                Livro.origem == "catalogo",
+                visible_book_filter(user),
             )
         ).all()
     )
 
 
 @content_router.get("/user-created", response_model=list[LivroPublic])
-def user_created_content(db: Session = Depends(get_db)) -> list[Livro]:
+def user_created_content(
+    db: Session = Depends(get_db), user: User | None = Depends(optional_reader)
+) -> list[Livro]:
     return list(
         db.scalars(
             select(Livro).where(
                 Livro.origem == "usuario",
                 Livro.status_publicacao == "publicado",
                 Livro.status_bloqueado.is_(False),
+                visible_book_filter(user),
             )
         ).all()
     )

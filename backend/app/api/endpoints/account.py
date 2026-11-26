@@ -1,24 +1,29 @@
 from calendar import monthrange
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, select
 
 from app.api.platform import DB, Reader, lock_reader, profile_stats, require, save
+from app.content_rating import ADULT_GENRE_SLUG, is_adult
 from app.core.config import settings
 from app.db.base import (
     AssetPerfil,
     Assinatura,
     AssinaturaMembro,
     GeneroCanonico,
+    Livro,
+    MovimentoPontos,
     Nivel,
     Pagamento,
     Plano,
     PreferenciaGeneroUsuario,
 )
 from app.models.user import User
+from app.progression import ASSET_REQUIREMENTS, PREMIUM_ASSETS
 from app.schemas.assinatura import AssinaturaPublic
 from app.schemas.common import PositiveId
 from app.schemas.pagamento import PagamentoPublic
@@ -77,8 +82,14 @@ class Profile(BaseModel):
     pontos_leitura: int
     id_nivel: int | None
     nivel: str | None
+    numero_nivel: int
+    tempo_leitura_segundos: int
+    asset_requirements: dict[str, dict[str, int]]
+    premium_assets: dict[str, list[str]]
     is_premium: bool
+    can_subscribe: bool
     pode_publicar: bool
+    has_published_book: bool
     onboarding_generos_concluido: bool
 
 
@@ -91,19 +102,79 @@ class ProfileEdit(BaseModel):
     profile_avatar: ProfileAvatar | None = None
 
 
+class DemoProgressionAction(BaseModel):
+    action: Literal["add_point", "remove_point", "level_up", "level_down"]
+
+
+@router.post("/me/demo/progression", response_model=Profile)
+def demo_progression(data: DemoProgressionAction, db: DB, user: Reader):
+    """Adjust only the caller's points for the current demonstration."""
+    lock_reader(db, user)
+    balance = int(profile_stats(db, user)["pontos_leitura"])
+    thresholds = (0, 6, 12, 24, 36, 48, 66, 84)
+    if data.action == "add_point":
+        target = balance + 1
+    elif data.action == "remove_point":
+        target = max(0, balance - 1)
+    elif data.action == "level_up":
+        target = next((threshold for threshold in thresholds if threshold > balance), balance)
+    else:
+        current = max(index for index, threshold in enumerate(thresholds) if threshold <= balance)
+        target = thresholds[max(0, current - 1)] if current else balance
+    if target != balance:
+        save(
+            db,
+            MovimentoPontos(
+                id_usuario=user.id,
+                quantidade=target - balance,
+                motivo="ajuste",
+                chave_evento=f"demo-progression:{user.id}:{uuid4()}",
+            ),
+        )
+    return profile(db, user)
+
+
 @router.get("/me/profile", response_model=Profile)
 def profile(db: DB, user: Reader):
+    stats = profile_stats(db, user)
+    has_publication = has_published_book(db, user.id)
     return dict(
-        profile_stats(db, user),
+        stats,
         email=user.email,
         biografia=user.biography,
         id_avatar=user.avatar_id,
         id_icone=user.icon_id,
-        profile_ring=user.profile_ring,
-        profile_background=user.profile_background,
-        profile_avatar=user.profile_avatar,
+        profile_ring=effective_ring(user.profile_ring, stats["is_premium"], has_publication),
+        profile_background=effective_asset(
+            user.profile_background, "backgrounds", stats["is_premium"]
+        ),
+        profile_avatar=effective_asset(user.profile_avatar, "avatars", stats["is_premium"]),
         onboarding_generos_concluido=user.genre_onboarding_complete,
+        asset_requirements=ASSET_REQUIREMENTS,
+        premium_assets=PREMIUM_ASSETS,
+        has_published_book=has_publication,
+        can_subscribe=is_adult(user),
     )
+
+
+def has_published_book(db: DB, user_id: int) -> bool:
+    return bool(
+        db.scalar(
+            select(Livro.id_livro)
+            .where(Livro.id_publicador == user_id, Livro.status_publicacao == "publicado")
+            .limit(1)
+        )
+    )
+
+
+def effective_ring(value: str | None, is_premium: bool, has_publication: bool) -> str | None:
+    if value == "publisher" and not has_publication:
+        return None
+    return effective_asset(value, "rings", is_premium)
+
+
+def effective_asset(value: str | None, category: str, is_premium: bool) -> str | None:
+    return None if not is_premium and value in PREMIUM_ASSETS[category] else value
 
 
 @router.get("/me/genre-preferences", response_model=PreferenciasGeneroPublic)
@@ -112,7 +183,14 @@ def genre_preferences(db: DB, user: Reader):
         select(
             PreferenciaGeneroUsuario.id_genero_canonico,
             PreferenciaGeneroUsuario.tipo,
-        ).where(PreferenciaGeneroUsuario.id_usuario == user.id)
+        )
+        .join(
+            GeneroCanonico,
+            GeneroCanonico.id_genero_canonico == PreferenciaGeneroUsuario.id_genero_canonico,
+        )
+        .where(
+            PreferenciaGeneroUsuario.id_usuario == user.id, GeneroCanonico.slug != ADULT_GENRE_SLUG
+        )
     ).all()
     return {
         "concluido": user.genre_onboarding_complete,
@@ -130,6 +208,7 @@ def update_genre_preferences(data: PreferenciasGeneroUpdate, db: DB, user: Reade
                 select(GeneroCanonico.id_genero_canonico).where(
                     GeneroCanonico.id_genero_canonico.in_(genre_ids),
                     GeneroCanonico.ativo.is_(True),
+                    GeneroCanonico.slug != ADULT_GENRE_SLUG,
                 )
             ).all()
         )
@@ -161,6 +240,7 @@ def update_genre_preferences(data: PreferenciasGeneroUpdate, db: DB, user: Reade
 
 @router.patch("/me/profile", response_model=Profile)
 def update_profile(data: ProfileEdit, db: DB, user: Reader):
+    lock_reader(db, user)
     stats = profile_stats(db, user)
     changes = data.model_dump(exclude_unset=True)
     for field, kind, attr in [
@@ -182,12 +262,31 @@ def update_profile(data: ProfileEdit, db: DB, user: Reader):
         setattr(user, attr, value)
     if "biografia" in changes:
         user.biography = data.biografia
-    if "profile_ring" in changes:
-        user.profile_ring = data.profile_ring
-    if "profile_background" in changes:
-        user.profile_background = data.profile_background
-    if "profile_avatar" in changes:
-        user.profile_avatar = data.profile_avatar
+    for field, category in (
+        ("profile_ring", "rings"),
+        ("profile_background", "backgrounds"),
+        ("profile_avatar", "avatars"),
+    ):
+        if field in changes:
+            value = changes[field]
+            if (
+                field == "profile_ring"
+                and value == "publisher"
+                and not has_published_book(db, user.id)
+            ):
+                raise HTTPException(403, "Publish a book to unlock the Publisher ring")
+            if value in PREMIUM_ASSETS[category] and not stats["is_premium"]:
+                raise HTTPException(
+                    403, "An active Premium subscription is required for this asset"
+                )
+            if (
+                value is not None
+                and value != getattr(user, field)
+                and not user.is_admin
+                and stats["pontos_leitura"] < ASSET_REQUIREMENTS[category][value]
+            ):
+                raise HTTPException(403, "Asset is locked for your level")
+            setattr(user, field, value)
     save(db, user)
     return profile(db, user)
 
@@ -241,11 +340,6 @@ def checkout(data: Checkout, db: DB, user: Reader):
     )
 
 
-def _is_adult(birth_date: date, today: date) -> bool:
-    birthday_not_reached = (today.month, today.day) < (birth_date.month, birth_date.day)
-    return today.year - birth_date.year - birthday_not_reached >= 18
-
-
 def _has_active_premium(db, user_id: int, now: datetime) -> bool:
     owned = db.scalar(
         select(Assinatura.id_assinatura).where(
@@ -257,16 +351,19 @@ def _has_active_premium(db, user_id: int, now: datetime) -> bool:
     )
     if owned is not None:
         return True
-    return db.scalar(
-        select(AssinaturaMembro.id_assinatura)
-        .join(Assinatura, Assinatura.id_assinatura == AssinaturaMembro.id_assinatura)
-        .where(
-            AssinaturaMembro.id_usuario == user_id,
-            Assinatura.status == "ativa",
-            Assinatura.inicio <= now,
-            Assinatura.fim > now,
+    return (
+        db.scalar(
+            select(AssinaturaMembro.id_assinatura)
+            .join(Assinatura, Assinatura.id_assinatura == AssinaturaMembro.id_assinatura)
+            .where(
+                AssinaturaMembro.id_usuario == user_id,
+                Assinatura.status == "ativa",
+                Assinatura.inicio <= now,
+                Assinatura.fim > now,
+            )
         )
-    ) is not None
+        is not None
+    )
 
 
 def _family_members_for_checkout(db, user, member_emails: list[EmailStr], now: datetime):
@@ -300,6 +397,8 @@ def purchase_plan(
     member_emails: list[EmailStr] | None = None,
 ):
     """Demo checkout shared by the legacy and v2 routes; legacy selects a default plan."""
+    if not is_adult(user):
+        raise HTTPException(403, "You must be at least 18 years old to subscribe to Premium")
     if not settings.DEMO_BILLING:
         raise HTTPException(503, "Payment provider not configured")
     lock_reader(db, user)
@@ -327,8 +426,6 @@ def purchase_plan(
     if plan.tier == "family_and_friends":
         if not plan.requires_adult_holder:
             raise HTTPException(409, "Family plans must require an adult primary account holder")
-        if not _is_adult(user.birth_date, now.date()):
-            raise HTTPException(422, "The primary account holder must be at least 18 years old")
         members = _family_members_for_checkout(db, user, member_emails or [], now)
         if not members:
             raise HTTPException(
@@ -391,12 +488,17 @@ def public_profile(user_id: int, db: DB):
     from app.models.user import User
 
     reader = require(db.scalar(select(User).filter_by(id=user_id, is_blocked=False)))
+    stats = profile_stats(db, reader)
     return dict(
-        profile_stats(db, reader),
+        stats,
         biografia=reader.biography,
         id_avatar=reader.avatar_id,
         id_icone=reader.icon_id,
-        profile_ring=reader.profile_ring,
-        profile_background=reader.profile_background,
-        profile_avatar=reader.profile_avatar,
+        profile_ring=effective_ring(
+            reader.profile_ring, stats["is_premium"], has_published_book(db, reader.id)
+        ),
+        profile_background=effective_asset(
+            reader.profile_background, "backgrounds", stats["is_premium"]
+        ),
+        profile_avatar=effective_asset(reader.profile_avatar, "avatars", stats["is_premium"]),
     )
