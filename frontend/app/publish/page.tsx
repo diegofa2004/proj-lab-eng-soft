@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { getAdminAuthors, getAdminGenres } from "@/app/lib/admin";
+import { getGenres } from "@/app/lib/books";
 import { SIGNED_NAV_LINKS } from "@/app/lib/navigation";
 import { requireUserProfile } from "@/app/lib/profile";
+import { getOwnedBook } from "@/app/lib/writing";
 import { card, pageBody, pageContainer, primaryCompact, secondaryCompact } from "@/app/lib/ui";
 import SiteFooter from "@/components/layout/site-footer";
 import SiteHeader from "@/components/layout/site-header";
@@ -13,14 +14,31 @@ export const metadata: Metadata = {
   title: "Publish a book · LivrUSP",
 };
 
-export default async function PublishPage() {
-  const [profile, authors, genres] = await Promise.all([
+export default async function PublishPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ book?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const [profile, genres] = await Promise.all([
     requireUserProfile(),
-    getAdminAuthors(),
-    getAdminGenres(),
+    getGenres(true),
   ]);
   const canPublish = Boolean(profile.is_admin || profile.pode_publicar || profile.is_premium);
   const today = new Date().toISOString().slice(0, 10);
+  const rawBookId = params.book;
+  const bookId = typeof rawBookId === "string" && /^\d+$/.test(rawBookId) ? Number(rawBookId) : 0;
+  const draftRequested = rawBookId !== undefined;
+  const draftResult = canPublish && Number.isSafeInteger(bookId) && bookId > 0
+    ? await getOwnedBook(bookId)
+    : null;
+  const draft = draftResult?.status === "ok" &&
+    draftResult.book.id_publicador === profile.id_usuario &&
+    (draftResult.book.status_publicacao === "rascunho" ||
+      (draftResult.book.status_publicacao === "arquivado" && !draftResult.book.edicao_antiga)) &&
+    draftResult.book.total_capitulos > 0
+      ? draftResult.book
+      : null;
 
   return (
     <div className={pageBody}>
@@ -39,7 +57,7 @@ export default async function PublishPage() {
         />
 
         <main className="space-y-8 pt-4 pb-16 sm:pt-8 sm:pb-20">
-          <div>
+          <div className="livrusp-unframed livrusp-theme-heading">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#556B45]">
               Publishing
             </p>
@@ -52,8 +70,32 @@ export default async function PublishPage() {
             </p>
           </div>
 
-          {canPublish ? (
-            <PublicationForm authors={authors} genres={genres} today={today} />
+          {canPublish && draftRequested && !draft ? (
+            <section className={`p-6 sm:p-8 ${card}`} role="alert">
+              <h2 className="font-serif text-3xl text-black">Draft unavailable.</h2>
+              <p className="mt-3 text-sm text-black/65">
+                {draftResult?.status === "unavailable"
+                  ? draftResult.detail
+                  : "Choose one of your unpublished stories with at least one chapter."}
+              </p>
+              <Link className={`${secondaryCompact} mt-5`} href="/write">Back to writing</Link>
+            </section>
+          ) : canPublish ? (
+            <PublicationForm
+              authorName={profile.nome_perfil}
+              genres={genres}
+              initialBook={draft ? {
+                id_livro: draft.id_livro,
+                titulo: draft.titulo,
+                descricao: draft.descricao,
+                data_publicacao: draft.data_publicacao,
+                total_paginas: draft.total_paginas,
+                generos_canonicos: draft.generos_canonicos,
+                total_capitulos: draft.total_capitulos,
+              } : null}
+              key={draft?.id_livro ?? "new"}
+              today={today}
+            />
           ) : (
             <section className={`p-6 sm:p-8 lg:p-10 ${card}`}>
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#556B45]">
@@ -63,8 +105,8 @@ export default async function PublishPage() {
                 This shelf is still locked.
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-black/65 sm:text-base">
-                Publishing is available to premium subscribers and qualified publishers. Keep
-                reading to reach the required level, or review the subscription plans for access.
+                Premium subscribers can publish immediately. Free readers can publish after reaching
+                level 4 and recording at least five hours of active reading.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link className={primaryCompact} href="/subscription">

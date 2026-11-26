@@ -59,6 +59,7 @@ def summary_payload(
 ) -> dict:
     return {
         **LivroPublic.model_validate(book).model_dump(),
+        "id_historia": book.id_historia,
         "atualizado_em": metrics.atualizado_em,
         "total_capitulos": metrics.total_capitulos,
         "total_palavras": metrics.total_palavras,

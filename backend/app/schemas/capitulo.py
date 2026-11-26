@@ -6,6 +6,7 @@ from app.models.capitulo import MAX_CAPITULO_BYTES, MAX_CAPITULOS_POR_LIVRO
 from app.schemas.autor import AutorPublic
 from app.schemas.common import BookTitle, PublicSchema
 from app.schemas.genero import GeneroPublic
+from app.schemas.genero_canonico import GeneroCanonicoPublic
 from app.schemas.livro import LivroPublic
 
 
@@ -58,6 +59,7 @@ class CapituloReorder(PublicSchema):
 
 
 class OwnedBookSummary(LivroPublic):
+    id_historia: int | None = None
     atualizado_em: datetime
     total_capitulos: int
     total_palavras: int
@@ -66,6 +68,8 @@ class OwnedBookSummary(LivroPublic):
 
 
 class OwnedBookDetail(OwnedBookSummary):
+    edicao_antiga: bool = False
     autores: list[AutorPublic]
     generos: list[GeneroPublic]
+    generos_canonicos: list[GeneroCanonicoPublic]
     capitulos: list[CapituloPublic]

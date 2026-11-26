@@ -51,7 +51,7 @@ export default async function WritePage() {
         />
 
         <main className="space-y-8 pt-4 pb-16 sm:pt-8 sm:pb-20">
-          <div>
+          <div className="livrusp-unframed livrusp-theme-heading">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#556B45]">
               Writing studio
             </p>
@@ -73,8 +73,8 @@ export default async function WritePage() {
                 The writing room is locked.
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-black/65 sm:text-base">
-                Writing is available to premium subscribers and qualified publishers. Review the
-                plans or keep reading to unlock publishing access.
+                Premium subscribers can write immediately. Free readers unlock writing at level 4
+                with at least five hours of active reading.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link className={primaryCompact} href="/subscription">

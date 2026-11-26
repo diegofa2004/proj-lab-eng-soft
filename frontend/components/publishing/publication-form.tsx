@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import type { Author, Genre } from "@/app/lib/books";
+import type { CanonicalGenre } from "@/app/lib/books";
+import type { OwnedBookDetail } from "@/app/lib/writing";
 import {
   card,
   cardInset,
@@ -27,6 +28,11 @@ type Status = "idle" | "submitting" | "error" | "success";
 type CreatedBook = {
   id_livro: number;
 };
+
+type PublicationDraft = Pick<
+  OwnedBookDetail,
+  "id_livro" | "titulo" | "descricao" | "data_publicacao" | "total_paginas" | "generos_canonicos" | "total_capitulos"
+>;
 
 function extractErrorMessage(data: unknown, fallback: string): string {
   if (!data || typeof data !== "object") {
@@ -99,23 +105,24 @@ function SelectionGrid({
 }
 
 export default function PublicationForm({
-  authors,
+  authorName,
   genres,
+  initialBook,
   today,
 }: {
-  authors: Author[];
-  genres: Genre[];
+  authorName: string;
+  genres: CanonicalGenre[];
+  initialBook?: PublicationDraft | null;
   today: string;
 }) {
   const router = useRouter();
-  const [titulo, setTitulo] = useState("");
-  const [descricao, setDescricao] = useState("");
-  const [dataPublicacao, setDataPublicacao] = useState(today);
-  const [totalPaginas, setTotalPaginas] = useState("1");
-  const [authorIds, setAuthorIds] = useState<number[]>([]);
-  const [genreIds, setGenreIds] = useState<number[]>([]);
+  const [titulo, setTitulo] = useState(initialBook?.titulo ?? "");
+  const [descricao, setDescricao] = useState(initialBook?.descricao ?? "");
+  const [dataPublicacao, setDataPublicacao] = useState(initialBook?.data_publicacao?.slice(0, 10) ?? today);
+  const [totalPaginas, setTotalPaginas] = useState(String(initialBook?.total_paginas ?? 1));
+  const [genreIds, setGenreIds] = useState<number[]>(initialBook?.generos_canonicos?.map((genre) => genre.id_genero_canonico) ?? []);
   const [file, setFile] = useState<File | null>(null);
-  const [publishNow, setPublishNow] = useState(false);
+  const [publishNow, setPublishNow] = useState(Boolean(initialBook));
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [createdId, setCreatedId] = useState<number | null>(null);
@@ -145,7 +152,7 @@ export default function PublicationForm({
       setMessage("Page count must be a positive whole number.");
       return;
     }
-    if (publishNow && !file) {
+    if (publishNow && !file && !initialBook) {
       setStatus("error");
       setMessage("Add an EPUB file before publishing. You can also save a draft and upload it later.");
       return;
@@ -166,14 +173,34 @@ export default function PublicationForm({
       descricao: descricao.trim(),
       data_publicacao: dataPublicacao,
       total_paginas: pages,
-      autores: authorIds,
-      generos: genreIds,
+      generos_canonicos: genreIds,
       status_publicacao: "rascunho",
     };
 
     setStatus("submitting");
 
     try {
+      if (initialBook) {
+        const response = await fetch(`/api/books/${initialBook.id_livro}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            status_publicacao: publishNow ? "publicado" : "rascunho",
+          }),
+        });
+        if (!response.ok) {
+          setStatus("error");
+          setMessage(await readError(response, "We could not save this story. Please try again."));
+          return;
+        }
+        setCreatedId(initialBook.id_livro);
+        setStatus("success");
+        setMessage(publishNow ? "Your book is published and available in the catalog." : "Your draft is saved. You can continue editing it from the writing studio.");
+        router.refresh();
+        return;
+      }
+
       const createResponse = await fetch("/api/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -283,8 +310,9 @@ export default function PublicationForm({
               Book details.
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-black/60">
-              Add the information readers will see in the catalog. You can save a draft and upload
-              the EPUB later.
+              {initialBook
+                ? "Review the information readers will see in the catalog. Your story and its chapters stay linked to this draft."
+                : "Add the information readers will see in the catalog. You can save a draft and upload the EPUB later."}
             </p>
           </div>
           <span className="rounded-full border border-[#1E2E4F]/20 bg-[#D9E1F1] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#1E2E4F]">
@@ -344,30 +372,23 @@ export default function PublicationForm({
           Classification · 02
         </p>
         <h2 className="mt-3 font-serif text-4xl leading-[0.98] tracking-tight text-black">
-          Authors &amp; genres.
+          Author &amp; genres.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-black/60">
-          Leave authors empty to publish under your profile name. Genres help readers find the
-          book in catalog filters.
+          Your profile name will be used as the author. Genres help readers find your book in
+          catalog filters.
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <div className={`p-4 ${cardInset}`}>
-            <p className={labelClassName}>Authors</p>
-            <SelectionGrid
-              emptyLabel="No authors are available yet."
-              items={authors.map((author) => ({ id: author.id_autor, label: author.nome }))}
-              onToggle={(id) =>
-                toggleSelection((updater) => setAuthorIds((current) => updater(current)), id)
-              }
-              selected={authorIds}
-            />
+            <p className={labelClassName}>Author</p>
+            <p className="mt-2 break-words text-sm font-semibold text-[#1E2E4F]">{authorName}</p>
           </div>
           <div className={`p-4 ${cardInset}`}>
             <p className={labelClassName}>Genres</p>
             <SelectionGrid
               emptyLabel="No genres are available yet."
-              items={genres.map((genre) => ({ id: genre.id_genero, label: genre.nome }))}
+              items={genres.map((genre) => ({ id: genre.id_genero_canonico, label: genre.nome }))}
               onToggle={(id) =>
                 toggleSelection((updater) => setGenreIds((current) => updater(current)), id)
               }
@@ -382,14 +403,25 @@ export default function PublicationForm({
           Book file · 03
         </p>
         <h2 className="mt-3 font-serif text-4xl leading-[0.98] tracking-tight text-black">
-          Upload the EPUB.
+          {initialBook ? "Your story's EPUB." : "Upload the EPUB."}
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-black/60">
-          You can publish immediately with an EPUB3 file, or save the metadata as a draft first.
-          Files are limited to 50 MB.
+          {initialBook
+            ? "Your saved chapters will be turned into an EPUB when you publish."
+            : "You can publish immediately with an EPUB3 file, or save the metadata as a draft first. Files are limited to 50 MB."}
         </p>
 
-        <div className={`mt-6 p-4 ${cardInsetMuted}`}>
+        {initialBook ? (
+          <div className={`mt-6 p-4 ${cardInsetMuted}`}>
+            <p className={labelClassName}>Writing studio</p>
+            <p className="mt-2 text-sm text-black/70">
+              {initialBook.total_capitulos} {initialBook.total_capitulos === 1 ? "chapter" : "chapters"} ready for EPUB generation.
+            </p>
+            <Link className="mt-2 inline-flex text-sm font-semibold text-[#1E2E4F] underline" href={`/write/${initialBook.id_livro}`}>
+              Return to editor
+            </Link>
+          </div>
+        ) : <div className={`mt-6 p-4 ${cardInsetMuted}`}>
           <label className={labelClassName}>
             EPUB3 file
             <input
@@ -406,7 +438,7 @@ export default function PublicationForm({
           ) : (
             <p className="mt-2 text-xs text-black/55">No file selected.</p>
           )}
-        </div>
+        </div>}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-6">
           <label className="flex items-center gap-2.5 text-sm font-medium text-black/70">
@@ -416,13 +448,13 @@ export default function PublicationForm({
               onChange={(event) => setPublishNow(event.target.checked)}
               type="checkbox"
             />
-            Publish immediately after upload
+            {initialBook ? "Publish this story" : "Publish immediately after upload"}
           </label>
           <button className={primaryCompact} disabled={status === "submitting"} type="submit">
             {status === "submitting"
               ? "Saving..."
               : publishNow
-                ? "Upload and publish"
+                ? initialBook ? "Publish story" : "Upload and publish"
                 : "Save draft"}
           </button>
         </div>

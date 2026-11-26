@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 
-import { type Author, type Genre, getBackendUrl, type OrigemLivro, type StatusPublicacao } from "@/app/lib/books";
+import { type Author, type CanonicalGenre, type Genre, getBackendUrl, type OrigemLivro, type StatusPublicacao } from "@/app/lib/books";
 import { accessTokenCookieName } from "@/app/lib/session";
 
 export type Chapter = {
@@ -17,6 +17,7 @@ export type Chapter = {
 
 export type OwnedBookSummary = {
   id_livro: number;
+  id_historia: number | null;
   titulo: string;
   descricao: string;
   data_publicacao: string;
@@ -35,8 +36,10 @@ export type OwnedBookSummary = {
 };
 
 export type OwnedBookDetail = OwnedBookSummary & {
+  edicao_antiga: boolean;
   autores: Author[];
   generos: Genre[];
+  generos_canonicos: CanonicalGenre[];
   capitulos: Chapter[];
 };
 

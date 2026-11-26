@@ -56,6 +56,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
   const [isReordering, setIsReordering] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isRemovingPublication, setIsRemovingPublication] = useState(false);
 
   const active = chapters.find((chapter) => chapter.id_capitulo === activeId) ?? null;
   const activeRef = useRef<Chapter | null>(active);
@@ -65,8 +66,8 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
     new Map(book.capitulos.map((chapter) => [chapter.id_capitulo, chapterSignature(chapter)])),
   );
 
-  const editable =
-    book.status_publicacao === "rascunho" || book.status_publicacao === "arquivado";
+  const editable = book.status_publicacao === "rascunho" ||
+    (book.status_publicacao === "arquivado" && !book.edicao_antiga);
   const totalWords = chapters.reduce((sum, chapter) => sum + countWords(chapter.conteudo), 0);
   const totalPages = Math.max(1, Math.ceil(totalWords / 300));
   const titleError = Boolean(active && editable && !active.titulo.trim());
@@ -384,34 +385,29 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
 
   async function publish() {
     if (!active || isPublishing) return;
-    const saved = await flushActive();
-    if (!saved) return;
-
     setIsPublishing(true);
     setFeedback(null);
     try {
-      const response = await fetch(`/api/books/${book.id_livro}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          titulo: book.titulo,
-          descricao: book.descricao,
-          data_publicacao: book.data_publicacao.slice(0, 10),
-          total_paginas: book.total_paginas,
-          autores: book.autores.map((author) => author.id_autor),
-          generos: book.generos.map((genre) => genre.id_genero),
-          status_publicacao: "publicado",
-        }),
-      });
+      const saved = await flushActive();
+      if (!saved) return;
+      for (const pending of chaptersRef.current) {
+        while (savingChapters.current.has(pending.id_capitulo)) {
+          await new Promise((resolve) => window.setTimeout(resolve, 25));
+        }
+        const chapter = chaptersRef.current.find((item) => item.id_capitulo === pending.id_capitulo);
+        if (chapter && chapterSignature(chapter) !== lastSaved.current.get(chapter.id_capitulo)) {
+          if (!(await saveChapter(chapter))) return;
+        }
+      }
+      const response = await fetch(`/api/books/${book.id_livro}/epub`, { method: "POST" });
       if (!response.ok) {
         setFeedback({
           tone: "error",
-          text: await readError(response, "We could not publish this book."),
+          text: await readError(response, "We could not prepare this book for publication."),
         });
         return;
       }
-      router.push(`/books/${book.id_livro}`);
-      router.refresh();
+      router.push(`/publish?book=${book.id_livro}`);
     } catch {
       setFeedback({
         tone: "error",
@@ -419,6 +415,31 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
       });
     } finally {
       setIsPublishing(false);
+    }
+  }
+
+  async function removePublication() {
+    if (isRemovingPublication) return;
+    if (!window.confirm("Remove this book from the catalog and restore it as a draft? Your chapters will be kept.")) return;
+    setIsRemovingPublication(true);
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/books/${book.id_livro}/publication`, { method: "DELETE" });
+      if (!response.ok) {
+        setFeedback({ tone: "error", text: await readError(response, "Could not remove the publication.") });
+        return;
+      }
+      const result = (await response.json()) as { id_rascunho?: number };
+      if (!Number.isSafeInteger(result.id_rascunho) || (result.id_rascunho ?? 0) <= 0) {
+        setFeedback({ tone: "error", text: "The draft could not be opened. Return to your stories." });
+        return;
+      }
+      router.push(`/write/${result.id_rascunho}`);
+      router.refresh();
+    } catch {
+      setFeedback({ tone: "error", text: "The publishing service is unavailable. Please try again." });
+    } finally {
+      setIsRemovingPublication(false);
     }
   }
 
@@ -446,7 +467,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
           </div>
           <button
             className={secondaryCompact}
-            disabled={!editable || isAdding}
+            disabled={!editable || isAdding || isPublishing}
             onClick={addChapter}
             type="button"
           >
@@ -470,6 +491,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
                         ? "border-[#1E2E4F] bg-[#1E2E4F] text-white"
                         : "border-black/10 bg-white/70 text-black/75 hover:border-[#1E2E4F]/40 hover:bg-white"
                     }`}
+                    disabled={isPublishing}
                     onClick={() => selectChapter(chapter.id_capitulo)}
                     type="button"
                   >
@@ -484,7 +506,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
                     <button
                       aria-label={`Move ${chapter.titulo} up`}
                       className="rounded-md border border-black/10 bg-white px-1.5 text-xs text-black/70 hover:border-[#1E2E4F]/40 disabled:opacity-40"
-                      disabled={!editable || isReordering || index === 0}
+                      disabled={!editable || isReordering || isPublishing || index === 0}
                       onClick={() => moveChapter(index, -1)}
                       type="button"
                     >
@@ -493,7 +515,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
                     <button
                       aria-label={`Move ${chapter.titulo} down`}
                       className="rounded-md border border-black/10 bg-white px-1.5 text-xs text-black/70 hover:border-[#1E2E4F]/40 disabled:opacity-40"
-                      disabled={!editable || isReordering || index === chapters.length - 1}
+                      disabled={!editable || isReordering || isPublishing || index === chapters.length - 1}
                       onClick={() => moveChapter(index, 1)}
                       type="button"
                     >
@@ -541,7 +563,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
             <div className="flex flex-wrap gap-2">
               <button
                 className={secondaryCompact}
-                disabled={!editable || !active || isPreviewing}
+                disabled={!editable || !active || isPreviewing || isPublishing}
                 onClick={preview}
                 type="button"
               >
@@ -549,18 +571,31 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
               </button>
               <button
                 className={primaryCompact}
-                disabled={!editable || !active || isPublishing || chapters.length === 0}
+                disabled={!editable || !active || isPublishing || isAdding || isDeleting || isReordering || isPreviewing || chapters.length === 0}
                 onClick={publish}
                 type="button"
               >
-                {isPublishing ? "Publishing..." : "Publish"}
+                {isPublishing ? "Preparing..." : "Publish"}
               </button>
             </div>
           </div>
 
-          {!editable ? (
+          {book.status_publicacao === "publicado" && book.total_capitulos > 0 ? (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p>Published stories are read-only. Remove the publication to edit and publish this draft again.</p>
+              <button className={`${dangerCompact} mt-3`} disabled={isRemovingPublication} onClick={removePublication} type="button">
+                {isRemovingPublication ? "Removing..." : "Remove publication"}
+              </button>
+            </div>
+          ) : null}
+          {book.status_publicacao === "publicado" && book.total_capitulos === 0 ? (
             <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Published books are read-only here. Open the public page to read the final edition.
+              Published books are read-only in the writing studio.
+            </p>
+          ) : null}
+          {!editable && book.status_publicacao === "arquivado" ? (
+            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              This earlier edition is archived and cannot be edited. Open the current draft from your stories.
             </p>
           ) : null}
           {feedback ? (
@@ -597,7 +632,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
               <div className="flex flex-wrap gap-2">
                 <button
                   className={secondaryCompact}
-                  disabled={!editable || saveState === "saving"}
+                  disabled={!editable || isPublishing || saveState === "saving"}
                   onClick={() => void saveChapter(active)}
                   type="button"
                 >
@@ -605,7 +640,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
                 </button>
                 <button
                   className={dangerCompact}
-                  disabled={!editable || isDeleting}
+                  disabled={!editable || isDeleting || isPublishing}
                   onClick={deleteChapter}
                   type="button"
                 >
@@ -618,7 +653,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
               Chapter title
               <input
                 className={fieldClassName}
-                disabled={!editable}
+                disabled={!editable || isPublishing}
                 maxLength={300}
                 onChange={(event) => updateActive({ titulo: event.target.value })}
                 value={active.titulo}
@@ -634,7 +669,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
               Chapter text
               <textarea
                 className={`${fieldClassName} mt-1.5 min-h-[55vh] resize-y font-serif text-base leading-7`}
-                disabled={!editable}
+                disabled={!editable || isPublishing}
                 onChange={(event) => updateActive({ conteudo: event.target.value })}
                 placeholder="Write the chapter here. Paragraphs are preserved in the generated EPUB."
                 value={active.conteudo}
@@ -656,7 +691,7 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
             </p>
             <button
               className={primaryCompact}
-              disabled={!editable || isAdding}
+              disabled={!editable || isAdding || isPublishing}
               onClick={addChapter}
               type="button"
             >

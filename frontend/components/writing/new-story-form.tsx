@@ -38,7 +38,7 @@ export default function NewStoryForm({ today }: { today: string }) {
     setStatus("creating");
     setMessage("");
     try {
-      const response = await fetch("/api/books", {
+      const response = await fetch("/api/books?story=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
