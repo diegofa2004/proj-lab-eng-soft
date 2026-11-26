@@ -10,6 +10,7 @@ import {
   type CanonicalGenre,
 } from "@/app/lib/books";
 import { card } from "@/app/lib/ui";
+import CatalogSourceSelect from "@/components/books/catalog-source-select";
 
 type BookSearchFormProps = {
   filters: BookSearchFilters;
@@ -39,7 +40,7 @@ export default function BookSearchForm({
       label: "Most popular",
       isActive: filters.sort === "popularity",
       href: buildBookSearchHref(filters, {
-        sort: filters.sort === "popularity" ? "relevance" : "popularity",
+        sort: "popularity",
         page: 1,
       }),
     },
@@ -47,7 +48,7 @@ export default function BookSearchForm({
       label: "Highest rated",
       isActive: filters.sort === "rating",
       href: buildBookSearchHref(filters, {
-        sort: filters.sort === "rating" ? "relevance" : "rating",
+        sort: filters.sort === "rating" ? "popularity" : "rating",
         page: 1,
       }),
     },
@@ -169,18 +170,11 @@ export default function BookSearchForm({
             <label className={labelClassName} htmlFor="book-search-source">
               Source
             </label>
-            <select
+            <CatalogSourceSelect
               className={fieldClassName}
-              defaultValue={filters.source}
-              id="book-search-source"
-              name="source"
-            >
-              {BOOK_SOURCE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              selected={filters.source}
+              options={BOOK_SOURCE_OPTIONS}
+            />
           </div>
 
           <div>

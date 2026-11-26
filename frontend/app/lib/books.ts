@@ -16,11 +16,13 @@ export type Book = {
   id_livro: number;
   titulo: string;
   descricao: string;
-  data_publicacao: string;
+  data_publicacao: string | null;
+  ano_publicacao_original?: number | null;
   arquivo_conteudo: string;
   capa_url?: string | null;
   total_paginas: number;
   origem: OrigemLivro;
+  is_adult?: boolean;
   status_publicacao: StatusPublicacao;
   status_bloqueado: boolean;
   id_publicador: number | null;
@@ -57,6 +59,7 @@ export type CurrentUser = {
   profile_avatar?: string | null;
   nivel?: string | null;
   pontos_leitura?: number;
+  numero_nivel?: number;
   onboarding_generos_concluido?: boolean;
 };
 
@@ -98,7 +101,6 @@ export type BookSearchResult = Book & {
 };
 
 export const BOOK_SORT_OPTIONS = [
-  { value: "relevance", label: "Default order" },
   { value: "popularity", label: "Most popular" },
   { value: "rating", label: "Highest rated" },
   { value: "newest", label: "Newest first" },
@@ -155,6 +157,11 @@ export function getBackendUrl() {
   return process.env.BACKEND_URL ?? "http://localhost:8000";
 }
 
+export async function getBookAccessHeaders(): Promise<HeadersInit | undefined> {
+  const token = (await cookies()).get(accessTokenCookieName)?.value;
+  return token ? { Authorization: `Bearer ${token}` } : undefined;
+}
+
 export const getOptionalCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(accessTokenCookieName)?.value;
 
@@ -181,6 +188,7 @@ export const getOptionalCurrentUser = cache(async (): Promise<CurrentUser | null
         profile_avatar: string | null;
         nivel: string | null;
         pontos_leitura: number;
+        numero_nivel: number;
         onboarding_generos_concluido: boolean;
       };
       return {
@@ -195,6 +203,7 @@ export const getOptionalCurrentUser = cache(async (): Promise<CurrentUser | null
         profile_avatar: profile.profile_avatar,
         nivel: profile.nivel,
         pontos_leitura: profile.pontos_leitura,
+        numero_nivel: profile.numero_nivel,
         onboarding_generos_concluido: profile.onboarding_generos_concluido,
       };
     }
@@ -212,6 +221,7 @@ export const getOptionalCurrentUser = cache(async (): Promise<CurrentUser | null
 export async function getBookById(bookId: number): Promise<FetchBookResult> {
   try {
     const response = await fetch(`${getBackendUrl()}/books/${bookId}`, {
+      headers: await getBookAccessHeaders(),
       cache: "no-store",
     });
 
@@ -240,6 +250,7 @@ export async function getBookById(bookId: number): Promise<FetchBookResult> {
 export async function getBookReviews(bookId: number): Promise<Review[]> {
   try {
     const response = await fetch(`${getBackendUrl()}/books/${bookId}/reviews`, {
+      headers: await getBookAccessHeaders(),
       cache: "no-store",
     });
 
@@ -298,10 +309,7 @@ export async function getFavoriteBooks(): Promise<FavoriteBooksResult> {
   try {
     const backendUrl = getBackendUrl();
     const headers = { Authorization: `Bearer ${token}` };
-    const [listResponse, catalogResponse] = await Promise.all([
-      fetch(`${backendUrl}/v2/me/lists?tipo=favorito`, { headers, cache: "no-store" }),
-      fetch(`${backendUrl}/books`, { cache: "no-store" }),
-    ]);
+    const listResponse = await fetch(`${backendUrl}/v2/me/lists?tipo=favorito`, { headers, cache: "no-store" });
 
     if (!listResponse.ok) {
       return {
@@ -318,15 +326,6 @@ export async function getFavoriteBooks(): Promise<FavoriteBooksResult> {
       : [];
 
     const bookMap = new Map<number, BookSearchResult>();
-    const catalog = catalogResponse.ok
-      ? ((await catalogResponse.json()) as BookSearchResult[] | PaginatedBooksResponse)
-      : [];
-    for (const book of extractBookList(catalog)) {
-      if (book && typeof book.id_livro === "number") {
-        bookMap.set(book.id_livro, book);
-      }
-    }
-
     return { status: "ok", books: await resolveBooksByIds(favoriteIds, bookMap) };
   } catch {
     return {
@@ -422,8 +421,8 @@ export function parseBookSearchParams(searchParams: SearchParamsRecord): BookSea
     genre: firstSearchParamValue(searchParams.genre),
     source: isBookSourceFilter(source) ? source : "all",
     minRating: isBookRatingFilter(minRating) ? minRating : "all",
-    sort: isBookSortOption(sort) ? sort : "relevance",
-    page: Number.isInteger(page) && page > 0 ? page : 1,
+    sort: isBookSortOption(sort) ? sort : "popularity",
+    page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 1_000_000) : 1,
   };
 }
 
@@ -434,7 +433,7 @@ export function hasActiveBookFilters(filters: BookSearchFilters): boolean {
       filters.genre ||
       filters.source !== "all" ||
       filters.minRating !== "all" ||
-      filters.sort !== "relevance",
+      filters.sort !== "popularity",
   );
 }
 
@@ -447,7 +446,7 @@ export function buildBookSearchQuery(filters: BookSearchFilters): URLSearchParam
   if (filters.genre) params.set("genre", filters.genre);
   if (filters.source !== "all") params.set("source", filters.source);
   if (filters.minRating !== "all") params.set("min_rating", filters.minRating);
-  if (filters.sort !== "relevance") params.set("sort", filters.sort);
+  params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
 
   return params;
@@ -559,11 +558,14 @@ function applyClientFiltersAndSort(
     filtered.sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id_livro - b.id_livro);
   } else if (filters.sort === "newest" || filters.sort === "oldest") {
     const direction = filters.sort === "newest" ? -1 : 1;
-    filtered.sort(
-      (a, b) =>
-        direction * (Date.parse(a.data_publicacao) - Date.parse(b.data_publicacao)) ||
-        a.id_livro - b.id_livro,
-    );
+    filtered.sort((a, b) => {
+      const dateA = a.data_publicacao ? Date.parse(a.data_publicacao) : a.ano_publicacao_original ? Date.UTC(a.ano_publicacao_original, 0, 1) : null;
+      const dateB = b.data_publicacao ? Date.parse(b.data_publicacao) : b.ano_publicacao_original ? Date.UTC(b.ano_publicacao_original, 0, 1) : null;
+      if (dateA === null) return dateB === null ? a.id_livro - b.id_livro : 1;
+      if (dateB === null) return -1;
+      return direction * (dateA - dateB) ||
+        a.id_livro - b.id_livro;
+    });
   } else if (filters.query) {
     const query = filters.query.toLocaleLowerCase();
     filtered.sort((a, b) => {
@@ -576,12 +578,32 @@ function applyClientFiltersAndSort(
   return filtered;
 }
 
-/**
- * Searches the public catalog through `GET /books` and enriches results with
- * popularity and rating metrics from `/v2/books` or book reviews when available.
- */
+/** Search and paginate on the backend to avoid transferring the entire catalog. */
 export async function searchBooks(filters: BookSearchFilters): Promise<BookSearchResponse> {
   const backendUrl = getBackendUrl();
+  const accessHeaders = await getBookAccessHeaders();
+  const paginatedParams = buildBookSearchQuery(filters);
+  paginatedParams.set("page_size", String(BOOK_SEARCH_PAGE_SIZE));
+  const paginated = await fetchJsonOrNull<PaginatedBooksResponse>(
+    `${backendUrl}/books/search?${paginatedParams}`, accessHeaders,
+  );
+  if (paginated.ok) {
+    const data = paginated.data;
+    if (data && Array.isArray(data.items) && typeof data.total === "number") {
+      return {
+        status: "ok",
+        books: data.items,
+        total: data.total,
+        page: data.page ?? filters.page,
+        pageSize: data.page_size ?? BOOK_SEARCH_PAGE_SIZE,
+      };
+    }
+    return { status: "unavailable", detail: "The catalog service returned an invalid response." };
+  }
+  // A backend from before pagination can still serve the existing catalog API.
+  if (paginated.status !== 404 && paginated.status !== 405 && paginated.status !== 422) {
+    return { status: "unavailable", detail: "Unable to search the catalog at this time." };
+  }
   const params = new URLSearchParams();
 
   if (filters.query) params.set("q", filters.query);
@@ -597,10 +619,11 @@ export async function searchBooks(filters: BookSearchFilters): Promise<BookSearc
     const queryString = params.toString();
     const [response, v2CatalogRes] = await Promise.all([
       fetch(`${backendUrl}/books${queryString ? `?${queryString}` : ""}`, {
+        headers: accessHeaders,
         cache: "no-store",
       }),
       fetchJsonOrNull<BookSearchResult[] | PaginatedBooksResponse>(
-        `${backendUrl}/v2/books?limit=100`,
+        `${backendUrl}/v2/books?limit=100`, accessHeaders,
       ),
     ]);
 
@@ -674,12 +697,14 @@ export async function searchBooks(filters: BookSearchFilters): Promise<BookSearc
 }
 
 /** Lists the genres used by the search filters. Returns an empty list on failure. */
-export async function getGenres(): Promise<CanonicalGenre[]> {
+export async function getGenres(forPreferences = false): Promise<CanonicalGenre[]> {
   const backendUrl = getBackendUrl();
+  const accessHeaders = await getBookAccessHeaders();
 
-  for (const endpoint of [`${backendUrl}/v2/canonical-genres`]) {
+  for (const endpoint of [`${backendUrl}/v2/canonical-genres${forPreferences ? "?for_preferences=true" : ""}`]) {
     try {
       const response = await fetch(endpoint, {
+        headers: accessHeaders,
         cache: "no-store",
       });
 
@@ -737,6 +762,7 @@ export type SocialActivityItem = {
   profileRing?: string | null;
   level?: string | null;
   bookId: number;
+  bookOrigin: OrigemLivro;
   bookTitle: string;
   authorName: string | null;
   rating: number;
@@ -797,10 +823,24 @@ async function resolveBooksByIds(
   const missingIds = uniqueIds.filter((id) => !bookMap.has(id));
 
   if (missingIds.length > 0) {
-    const fetchedResults = await Promise.all(missingIds.map((id) => getBookById(id)));
-    for (const result of fetchedResults) {
-      if (result.status === "ok") {
-        bookMap.set(result.book.id_livro, result.book);
+    const accessHeaders = await getBookAccessHeaders();
+    const batches: number[][] = [];
+    for (let i = 0; i < missingIds.length; i += 100) batches.push(missingIds.slice(i, i + 100));
+    const results = await Promise.all(batches.map(async (batch) => ({
+      batch,
+      response: await fetchJsonOrNull<BookSearchResult[]>(
+        `${getBackendUrl()}/v2/books/lookup?ids=${batch.join(",")}`, accessHeaders,
+      ),
+    })));
+    for (const { batch, response } of results) {
+      if (response.ok && Array.isArray(response.data)) {
+        for (const book of response.data) bookMap.set(book.id_livro, book);
+      } else {
+        // Compatible with backends that do not yet expose the batch endpoint.
+        const fallback = await Promise.all(batch.map((id) => getBookById(id)));
+        for (const result of fallback) {
+          if (result.status === "ok") bookMap.set(result.book.id_livro, result.book);
+        }
       }
     }
   }
@@ -835,7 +875,6 @@ export async function getSignedHomeData(
     : undefined;
 
   const [
-    catalogResponse,
     v2ProgressResponse,
     v2SessionsResponse,
     v2FavoritesResponse,
@@ -845,7 +884,6 @@ export async function getSignedHomeData(
     recentReviewsResponse,
     assetsResponse,
   ] = await Promise.all([
-    fetchJsonOrNull<BookSearchResult[] | PaginatedBooksResponse>(`${backendUrl}/books`),
     authHeaders
       ? fetchJsonOrNull<ReadingProgressItem[]>(`${backendUrl}/v2/me/progress`, authHeaders)
       : Promise.resolve({ ok: false as const, status: 401 }),
@@ -864,25 +902,22 @@ export async function getSignedHomeData(
     authHeaders
       ? fetchJsonOrNull<Review[]>(`${backendUrl}/v2/me/reviews`, authHeaders)
       : Promise.resolve({ ok: false as const, status: 401 }),
-    fetchJsonOrNull<Review[]>(`${backendUrl}/v2/reviews/recent?limit=24`),
+    fetchJsonOrNull<Review[]>(`${backendUrl}/v2/reviews/recent?limit=24`, authHeaders),
     fetchJsonOrNull<ProfileAsset[]>(`${backendUrl}/v2/assets`),
   ]);
 
   const bookMap = new Map<number, BookSearchResult>();
 
-  for (const list of [
-    catalogResponse.ok ? extractBookList(catalogResponse.data) : [],
-    v2MyBooksResponse.ok && Array.isArray(v2MyBooksResponse.data)
-      ? v2MyBooksResponse.data
-      : [],
-  ]) {
-    for (const book of list) {
-      if (book && typeof book.id_livro === "number") {
-        const existing = bookMap.get(book.id_livro);
-        bookMap.set(book.id_livro, existing ? { ...book, ...existing } : book);
-      }
-    }
-  }
+  const neededIds = [
+    ...(v2ProgressResponse.ok && Array.isArray(v2ProgressResponse.data) ? v2ProgressResponse.data.map((item) => item.id_livro) : []),
+    ...(v2SessionsResponse.ok && Array.isArray(v2SessionsResponse.data) ? v2SessionsResponse.data.map((item) => item.id_livro) : []),
+    ...(v2FavoritesResponse.ok && Array.isArray(v2FavoritesResponse.data) ? v2FavoritesResponse.data.map((item) => item.id_livro) : []),
+    ...(v2ToReadResponse.ok && Array.isArray(v2ToReadResponse.data) ? v2ToReadResponse.data.map((item) => item.id_livro) : []),
+    ...(v2MyBooksResponse.ok && Array.isArray(v2MyBooksResponse.data) ? v2MyBooksResponse.data.filter((book) => book.status_publicacao === "publicado" && !book.status_bloqueado).map((book) => book.id_livro) : []),
+    ...(myReviewsResponse.ok && Array.isArray(myReviewsResponse.data) ? myReviewsResponse.data.map((item) => item.id_livro) : []),
+    ...(recentReviewsResponse.ok && Array.isArray(recentReviewsResponse.data) ? recentReviewsResponse.data.map((item) => item.id_livro) : []),
+  ];
+  await resolveBooksByIds(neededIds, bookMap);
 
   // Books the reader has actually started, including finished books.
   const startedBookIds = new Set<number>();
@@ -987,6 +1022,7 @@ export async function getSignedHomeData(
       profileRing: profile?.profile_ring ?? null,
       level: profile?.nivel ?? null,
       bookId: book.id_livro,
+      bookOrigin: book.origem,
       bookTitle: book.titulo,
       authorName: authorNames.length > 0 ? authorNames.join(", ") : null,
       rating: review.nota,
@@ -1051,7 +1087,7 @@ export async function getForYouHomeData(
     ? { Authorization: `Bearer ${token}` }
     : undefined;
 
-  const [library, recommendationsResponse, trendingResponse, catalogResponse] =
+  const [library, recommendationsResponse, trendingResponse, shelvesResponse] =
     await Promise.all([
       getSignedHomeData(currentUser),
       authHeaders
@@ -1060,14 +1096,17 @@ export async function getForYouHomeData(
             authHeaders,
           )
         : Promise.resolve({ ok: false as const, status: 401 }),
-      fetchJsonOrNull<BookRecommendation[]>(`${backendUrl}/v2/books/trending?limit=12`),
-      fetchJsonOrNull<BookSearchResult[] | PaginatedBooksResponse>(`${backendUrl}/books`),
+      fetchJsonOrNull<BookRecommendation[]>(`${backendUrl}/v2/books/trending?limit=12`, authHeaders),
+      authHeaders
+        ? fetchJsonOrNull<GenreShelf[]>(`${backendUrl}/v2/me/genre-shelves`, authHeaders)
+        : Promise.resolve({ ok: false as const, status: 401 }),
     ]);
 
   const progressByBook = new Map(
     library.readingProgress.map((progress) => [progress.id_livro, progress]),
   );
   const continueReading = library.myReadings
+    .filter((book) => book.origem === "catalogo")
     .flatMap((book): ContinueReadingItem[] => {
       const progress = progressByBook.get(book.id_livro);
       if (progress?.concluido_em) return [];
@@ -1092,41 +1131,15 @@ export async function getForYouHomeData(
     trendingResponse.ok && Array.isArray(trendingResponse.data)
       ? trendingResponse.data
       : [];
-  const catalog = catalogResponse.ok ? extractBookList(catalogResponse.data) : [];
-  const allBooks = new Map<number, BookSearchResult>();
-  for (const book of [
-    ...catalog,
-    ...recommendations.map((item) => item.book),
-    ...trending.map((item) => item.book),
-  ]) {
-    allBooks.set(book.id_livro, book);
-  }
-
-  const genreBooks = new Map<
-    number,
-    { genre: CanonicalGenre; books: BookSearchResult[] }
-  >();
-  for (const book of allBooks.values()) {
-    for (const genre of book.generos_canonicos ?? []) {
-      const shelf = genreBooks.get(genre.id_genero_canonico) ?? { genre, books: [] };
-      shelf.books.push(book);
-      genreBooks.set(genre.id_genero_canonico, shelf);
-    }
-  }
-  const genreShelves = Array.from(genreBooks.values())
-    .sort(
-      (a, b) =>
-        b.books.length - a.books.length || a.genre.nome.localeCompare(b.genre.nome),
-    )
-    .slice(0, 4)
-    .map((shelf) => ({ ...shelf, books: shelf.books.slice(0, 6) }));
+  const genreShelves =
+    shelvesResponse.ok && Array.isArray(shelvesResponse.data) ? shelvesResponse.data : [];
 
   return {
     continueReading,
     recommendations,
     trending,
     genreShelves,
-    socials: library.socials,
+    socials: library.socials.filter((activity) => activity.bookOrigin === "catalogo"),
     isColdStart:
       recommendations.length === 0 ||
       recommendations.every(

@@ -187,8 +187,8 @@ def main() -> None:
     parser.add_argument(
         "--catalog-date",
         type=date.fromisoformat,
-        default=date(2000, 1, 1),
-        help="Date stored for imported records, YYYY-MM-DD (default: 2000-01-01)",
+        default=None,
+        help="Verified original publication date, YYYY-MM-DD (default: unknown)",
     )
     parser.add_argument(
         "--user-agent",

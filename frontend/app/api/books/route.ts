@@ -15,12 +15,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ detail: result.detail }, { status: 502 });
   }
 
-  return NextResponse.json({
-    items: result.books,
-    total: result.total,
-    page: result.page,
-    page_size: result.pageSize,
-  });
+  return NextResponse.json(
+    { items: result.books, total: result.total, page: result.page, page_size: result.pageSize },
+    { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } },
+  );
 }
 
 export async function POST(request: Request) {
@@ -45,7 +43,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const backendResponse = await fetch(`${getBackendUrl()}/v2/books`, {
+    const isStory = new URL(request.url).searchParams.get("story") === "true";
+    const backendResponse = await fetch(`${getBackendUrl()}/v2/books${isStory ? "?story=true" : ""}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

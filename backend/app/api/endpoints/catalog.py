@@ -9,8 +9,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, text
 
-from app.api.platform import DB, Limit, Offset, Reader, profile_stats, require, save
+from app.api.platform import DB, Limit, Offset, OptionalReader, Reader, profile_stats, require, save
 from app.canonical_genres import classify_book
+from app.content_rating import ADULT_GENRE_SLUG, can_view_book, is_adult
 from app.core.deps import optional_reader
 from app.db.base import (
     AcessoLivro,
@@ -144,7 +145,8 @@ class BookInput(BaseModel):
     data_publicacao: date
     total_paginas: int = Field(gt=0, le=2147483647)
     autores: list[PositiveId] = Field(default_factory=list)
-    generos: list[PositiveId] = Field(default_factory=list)
+    generos: list[PositiveId] | None = None
+    generos_canonicos: list[PositiveId] | None = None
     status_publicacao: StatusPublicacao = "rascunho"
 
 
@@ -172,6 +174,7 @@ def links(db, book_id, model, through, key):
 @router.get("/books", response_model=list[CatalogBook])
 def catalog(
     db: DB,
+    user: OptionalReader,
     q: str = "",
     genre: int | None = None,
     author: int | None = None,
@@ -182,8 +185,10 @@ def catalog(
     return (
         db.execute(
             text("""
-        SELECT b.* FROM plataforma.v_catalogo_publico b
-        WHERE (:q='' OR b.titulo ILIKE :pattern OR EXISTS (
+        SELECT b.*, l.ano_publicacao_original, l.is_adult FROM plataforma.v_catalogo_publico b
+        JOIN plataforma.livro l ON l.id_livro=b.id_livro
+        WHERE (:can_view_adult OR NOT l.is_adult)
+        AND (:q='' OR b.titulo ILIKE :pattern OR EXISTS (
             SELECT 1 FROM plataforma.livro_autor la JOIN plataforma.autor a USING(id_autor)
             WHERE la.id_livro=b.id_livro AND a.nome ILIKE :pattern))
         AND (CAST(:genre AS bigint) IS NULL OR EXISTS (SELECT 1 FROM plataforma.livro_genero g
@@ -191,7 +196,9 @@ def catalog(
         AND (CAST(:author AS bigint) IS NULL OR EXISTS (SELECT 1 FROM plataforma.livro_autor a
              WHERE a.id_livro=b.id_livro AND a.id_autor=:author))
         AND (CAST(:source AS text) IS NULL OR b.origem=:source)
-        ORDER BY b.data_publicacao DESC,b.id_livro DESC LIMIT :lim OFFSET :off
+        ORDER BY coalesce(extract(year FROM b.data_publicacao), l.ano_publicacao_original)
+                 DESC NULLS LAST,
+                 b.data_publicacao DESC NULLS LAST,b.id_livro DESC LIMIT :lim OFFSET :off
     """),
             dict(
                 q=q,
@@ -201,6 +208,7 @@ def catalog(
                 source=source,
                 lim=limit,
                 off=offset,
+                can_view_adult=is_adult(user),
             ),
         )
         .mappings()
@@ -209,10 +217,16 @@ def catalog(
 
 
 @router.get("/books/{book_id}", response_model=Detail)
-def detail(book_id: int, db: DB):
+def detail(book_id: int, db: DB, user: OptionalReader):
     book = require(
         db.execute(
-            text("SELECT * FROM plataforma.v_catalogo_publico WHERE id_livro=:id"), {"id": book_id}
+            text(
+                "SELECT b.*, l.ano_publicacao_original, l.is_adult "
+                "FROM plataforma.v_catalogo_publico b "
+                "JOIN plataforma.livro l ON l.id_livro=b.id_livro "
+                "WHERE b.id_livro=:id AND (:can_view_adult OR NOT l.is_adult)"
+            ),
+            {"id": book_id, "can_view_adult": is_adult(user)},
         )
         .mappings()
         .first()
@@ -232,17 +246,38 @@ def detail(book_id: int, db: DB):
 
 
 def grant_publish(db, user):
-    if not user.is_admin and not profile_stats(db, user)["pode_publicar"]:
-        raise HTTPException(403, "Publishing requires premium or a qualifying level")
+    if user.is_admin:
+        return
+    stats = profile_stats(db, user)
+    if stats["pode_publicar"]:
+        return
+    raise HTTPException(
+        403, "Publishing requires Premium or level 4 and five hours of active reading"
+    )
 
 
 def owned_book(db, user, book_id):
     row = require(db.get(Livro, book_id))
+    if not can_view_book(row, user):
+        raise HTTPException(404, "Not found")
     if not user.is_admin and row.id_publicador != user.id:
         raise HTTPException(404, "Not found")
     if row.status_bloqueado and not user.is_admin:
         raise HTTPException(403, "Book blocked")
     return row
+
+
+def is_archived_story_edition(db, book: Livro) -> bool:
+    if book.id_historia is None or book.status_publicacao != "arquivado":
+        return False
+    return (
+        db.scalar(
+            select(Livro.id_livro)
+            .where(Livro.id_historia == book.id_historia, Livro.id_livro != book.id_livro)
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def metadata(db, row, data):
@@ -252,17 +287,34 @@ def metadata(db, row, data):
     author_ids = data.autores or [
         author.id_autor for author in links(db, row.id_livro, Autor, LivroAutor, "id_autor")
     ]
-    for model, ids in ((Autor, author_ids), (Genero, data.generos)):
+    for model, ids in ((Autor, author_ids), (Genero, data.generos or [])):
         if any(db.get(model, item_id) is None for item_id in set(ids)):
             raise HTTPException(422, "Unknown author or genre")
+    if data.generos_canonicos is not None:
+        canonical_ids = set(data.generos_canonicos)
+        adult_genre_id = db.scalar(
+            select(GeneroCanonico.id_genero_canonico).where(GeneroCanonico.slug == ADULT_GENRE_SLUG)
+        )
+        if row.is_adult and adult_genre_id is None:
+            raise HTTPException(503, "The 18+ genre is not configured")
+        if adult_genre_id in canonical_ids and not row.is_adult:
+            raise HTTPException(422, "The 18+ classification is managed separately")
+        active_ids = set(
+            db.scalars(
+                select(GeneroCanonico.id_genero_canonico).where(
+                    GeneroCanonico.id_genero_canonico.in_(canonical_ids),
+                    GeneroCanonico.ativo.is_(True),
+                )
+            )
+        )
+        if active_ids != canonical_ids:
+            raise HTTPException(422, "Unknown or inactive canonical genre")
     if data.status_publicacao == "publicado" and chapters:
         authors = ", ".join(
             author.nome
             for author in db.scalars(select(Autor).where(Autor.id_autor.in_(set(author_ids))))
         )
-        generated, generated_path = generate_book_epub(
-            row.id_livro, data.titulo, chapters, authors
-        )
+        generated, generated_path = generate_book_epub(row.id_livro, data.titulo, chapters, authors)
         total_positions = generated.total_paginas
     else:
         total_positions = stored_epub_positions(row) or data.total_paginas
@@ -270,20 +322,40 @@ def metadata(db, row, data):
         validate_page_count(db, row, total_positions)
         if data.status_publicacao == "publicado" and not chapters:
             total_positions = require_publication_ready(row, total_positions)
-        for key, value in data.model_dump(exclude={"autores", "generos"}).items():
+        for key, value in data.model_dump(
+            exclude={"autores", "generos", "generos_canonicos"}
+        ).items():
             if key == "total_paginas":
                 value = total_positions
             setattr(row, key, value)
         if generated is not None:
             row.paginas_padrao = generated.total_paginas
-        for model, through, key, ids in [
-            (Autor, LivroAutor, "id_autor", author_ids),
-            (Genero, LivroGenero, "id_genero", data.generos),
-        ]:
+        relationships = [(LivroAutor, "id_autor", author_ids)]
+        if data.generos is not None:
+            relationships.append((LivroGenero, "id_genero", data.generos))
+        for through, key, ids in relationships:
             db.execute(delete(through).where(through.id_livro == row.id_livro))
             db.add_all(through(id_livro=row.id_livro, **{key: i}) for i in set(ids))
         db.flush()
-        classify_book(db, row.id_livro)
+        if data.generos_canonicos is None:
+            classify_book(db, row.id_livro)
+        else:
+            db.execute(
+                delete(LivroGeneroCanonico).where(LivroGeneroCanonico.id_livro == row.id_livro)
+            )
+            selected_genres = list(dict.fromkeys(data.generos_canonicos))
+            if row.is_adult and adult_genre_id not in selected_genres:
+                selected_genres.append(adult_genre_id)
+            db.add_all(
+                LivroGeneroCanonico(
+                    id_livro=row.id_livro,
+                    id_genero_canonico=genre_id,
+                    confianca=1.0,
+                    origem="manual",
+                    principal=index == 0,
+                )
+                for index, genre_id in enumerate(selected_genres)
+            )
     except Exception:
         if generated_path is not None:
             generated_path.unlink(missing_ok=True)
@@ -292,7 +364,7 @@ def metadata(db, row, data):
 
 
 @router.post("/books", response_model=LivroPublic, status_code=201)
-def create(data: BookInput, db: DB, user: Reader):
+def create(data: BookInput, db: DB, user: Reader, story: bool = False):
     grant_publish(db, user)
     if not data.autores:
         author = db.scalar(select(Autor).where(Autor.nome == user.username))
@@ -302,13 +374,15 @@ def create(data: BookInput, db: DB, user: Reader):
             db.flush()
         data.autores.append(author.id_autor)
     row = Livro(
-        **data.model_dump(exclude={"autores", "generos", "status_publicacao"}),
+        **data.model_dump(exclude={"autores", "generos", "generos_canonicos", "status_publicacao"}),
         origem="catalogo" if user.is_admin else "usuario",
         id_publicador=user.id,
         arquivo_conteudo="pending",
     )
     db.add(row)
     db.flush()
+    if story:
+        row.id_historia = row.id_livro
     row.arquivo_conteudo = f"/v2/books/{row.id_livro}/content"
     metadata(db, row, data)
     return save(db, row)
@@ -318,6 +392,21 @@ def create(data: BookInput, db: DB, user: Reader):
 def replace(book_id: int, data: BookInput, db: DB, user: Reader):
     row = owned_book(db, user, book_id)
     grant_publish(db, user)
+    row = require(
+        db.scalar(
+            select(Livro)
+            .where(Livro.id_livro == book_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    )
+    if row.id_historia is not None:
+        if row.status_publicacao == "publicado":
+            raise HTTPException(
+                409, "Remove this publication before editing or publishing it again"
+            )
+        if is_archived_story_edition(db, row) or data.status_publicacao == "arquivado":
+            raise HTTPException(409, "Archived story editions cannot be edited or published")
     generated_path = None
     try:
         _, generated_path = metadata(db, row, data)
@@ -390,6 +479,8 @@ def upload(book_id: int, db: DB, user: Reader, file: UploadFile = File()):
 )
 def content(book_id: int, db: DB, user: Annotated[User | None, Depends(optional_reader)]):
     row = require(db.get(Livro, book_id))
+    if not can_view_book(row, user):
+        raise HTTPException(404, "Not found")
     if row.status_bloqueado or row.status_publicacao != "publicado":
         if user is None:
             raise HTTPException(404, "Not found")
@@ -399,7 +490,12 @@ def content(book_id: int, db: DB, user: Annotated[User | None, Depends(optional_
         raise HTTPException(404, "EPUB3 file not available")
     db.add(AcessoLivro(id_livro=book_id, id_usuario=user.id if user else None))
     db.commit()
-    return FileResponse(path, media_type=EPUB_MIME_TYPE, filename=f"book-{book_id}.epub")
+    return FileResponse(
+        path,
+        media_type=EPUB_MIME_TYPE,
+        filename=f"book-{book_id}.epub",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.get(
@@ -407,9 +503,13 @@ def content(book_id: int, db: DB, user: Annotated[User | None, Depends(optional_
     response_class=FileResponse,
     responses={200: {"content": {"image/jpeg": {}}}},
 )
-def cover(book_id: int, db: DB):
+def cover(book_id: int, db: DB, user: OptionalReader):
     book = require(db.get(Livro, book_id))
-    if book.status_bloqueado or book.status_publicacao != "publicado":
+    if (
+        book.status_bloqueado
+        or book.status_publicacao != "publicado"
+        or not can_view_book(book, user)
+    ):
         raise HTTPException(404, "Not found")
     cover_image = db.get(CapaLivro, book_id)
     if cover_image is None:
@@ -418,9 +518,11 @@ def cover(book_id: int, db: DB):
         return Response(
             content=cover_image.imagem,
             media_type=cover_image.tipo_mime,
-            headers={"Cache-Control": "public, max-age=604800, immutable"},
+            headers={"Cache-Control": "private, no-store"},
         )
     path = CONTENT / "covers" / f"{book_id}.jpg"
     if not path.is_file():
         raise HTTPException(404, "Cover not available")
-    return FileResponse(path, media_type="image/jpeg")
+    return FileResponse(
+        path, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"}
+    )

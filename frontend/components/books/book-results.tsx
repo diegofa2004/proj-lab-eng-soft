@@ -25,7 +25,7 @@ function ResultsMessage({
   action?: { href: string; label: string };
 }) {
   return (
-    <section className={`${card} p-10 text-center`}>
+    <section className={`${card} p-6 text-center sm:p-10`}>
       <h2 className="font-serif text-3xl font-normal tracking-tight text-black">{title}</h2>
       <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-black/65">{description}</p>
       {action ? (
@@ -105,10 +105,10 @@ export default async function BookResults({ filters, signedIn = false }: BookRes
   const filterDescription = describeFilters(filters);
 
   return (
-    <section aria-labelledby="book-results-heading" className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-black/10 pb-4">
+    <section aria-labelledby="book-results-heading" className="livrusp-unframed min-w-0 space-y-6">
+      <div className="livrusp-theme-heading flex flex-wrap items-baseline justify-between gap-3 pb-4">
         <h2
-          className="font-serif text-3xl font-normal tracking-tight text-black sm:text-4xl"
+          className="min-w-0 break-words font-serif text-3xl font-normal tracking-tight text-black sm:text-4xl"
           id="book-results-heading"
         >
           {filterDescription ? `Results for ${filterDescription}` : "All books"}
@@ -146,9 +146,9 @@ export default async function BookResults({ filters, signedIn = false }: BookRes
             <span aria-hidden="true" />
           )}
 
-          <span className="font-mono text-xs text-[#556B45]">
-            Page {page} of {totalPages}
-          </span>
+          <div className="livrusp-theme-heading">
+            <p className="font-mono text-xs text-[#556B45]">Page {page} of {totalPages}</p>
+          </div>
 
           {page < totalPages ? (
             <Link
@@ -169,7 +169,7 @@ export default async function BookResults({ filters, signedIn = false }: BookRes
 
 export function BookResultsSkeleton() {
   return (
-    <section aria-busy="true" aria-label="Loading results" className="space-y-6">
+    <section aria-busy="true" aria-label="Loading results" className="livrusp-unframed min-w-0 space-y-6">
       <div className="h-9 w-56 animate-pulse rounded-lg bg-[#E6EBF5]" />
       <ul className="grid gap-5 sm:grid-cols-2">
         {Array.from({ length: 4 }, (_, index) => (

@@ -18,7 +18,16 @@ from sqlalchemy import select
 
 from app.api.endpoints.catalog import CONTENT, MAX_BYTES, validate_epub
 from app.canonical_genres import classify_book
-from app.db.base import Autor, Genero, Livro, LivroAutor, LivroGenero
+from app.content_rating import ADULT_GENRE_SLUG, ADULT_GUTENBERG_IDS
+from app.db.base import (
+    Autor,
+    Genero,
+    GeneroCanonico,
+    Livro,
+    LivroAutor,
+    LivroGenero,
+    LivroGeneroCanonico,
+)
 from app.db.session import SessionLocal
 from app.epub_progress import epub_progress_positions, epub_standard_pages
 from app.gutenberg_metadata import fetch_gutenberg_synopsis
@@ -85,7 +94,7 @@ def get_or_create(db, model, name: str):
     return row
 
 
-def import_book(book: dict, epub: Path, catalog_date: date, max_genres: int) -> int:
+def import_book(book: dict, epub: Path, catalog_date: date | None, max_genres: int) -> int:
     book_id = int(book["id"])
     authors = [entry.get("name", "").strip() for entry in book.get("authors", [])]
     subjects = [subject.strip() for subject in book.get("subjects", []) if subject.strip()]
@@ -102,6 +111,7 @@ def import_book(book: dict, epub: Path, catalog_date: date, max_genres: int) -> 
                 titulo=title,
                 descricao=str(book.get("description") or "").strip(),
                 gutenberg_id=book_id,
+                is_adult=book_id in ADULT_GUTENBERG_IDS,
                 data_publicacao=catalog_date,
                 arquivo_conteudo="pending",
                 # EPUBs are reflowable, so this stores stable reading positions, not physical pages.
@@ -126,6 +136,23 @@ def import_book(book: dict, epub: Path, catalog_date: date, max_genres: int) -> 
                 db.add(LivroGenero(id_livro=row.id_livro, id_genero=genre.id_genero))
             db.flush()
             classify_book(db, row.id_livro)
+            if row.is_adult:
+                genre_id = db.scalar(
+                    select(GeneroCanonico.id_genero_canonico).where(
+                        GeneroCanonico.slug == ADULT_GENRE_SLUG
+                    )
+                )
+                if genre_id is None:
+                    raise ValueError("The 18+ genre must exist before importing this book")
+                db.add(
+                    LivroGeneroCanonico(
+                        id_livro=row.id_livro,
+                        id_genero_canonico=genre_id,
+                        confianca=1.0,
+                        origem="manual",
+                        principal=False,
+                    )
+                )
             return row.id_livro
     except Exception:
         epub.unlink(missing_ok=True)
@@ -147,8 +174,8 @@ def main() -> None:
     parser.add_argument(
         "--catalog-date",
         type=date.fromisoformat,
-        default=date(2000, 1, 1),
-        help="Date stored for imported records, YYYY-MM-DD (default: 2000-01-01)",
+        default=None,
+        help="Verified original publication date, YYYY-MM-DD (default: unknown)",
     )
     parser.add_argument(
         "--user-agent",

@@ -1,0 +1,443 @@
+[
+  {
+    "id_livro": 1,
+    "gutenberg_id": 1342,
+    "title": "Pride and Prejudice",
+    "year": 1813,
+    "open_library": "https://openlibrary.org/works/OL66554W",
+    "wikidata": "https://www.wikidata.org/entity/Q170583"
+  },
+  {
+    "id_livro": 2,
+    "gutenberg_id": 84,
+    "title": "Frankenstein; or, The modern Prometheus",
+    "year": 1818,
+    "open_library": "https://openlibrary.org/works/OL450063W",
+    "wikidata": "https://www.wikidata.org/entity/Q150827"
+  },
+  {
+    "id_livro": 3,
+    "gutenberg_id": 2701,
+    "title": "Moby Dick; Or, The Whale",
+    "year": 1851,
+    "open_library": "https://openlibrary.org/works/OL102749W",
+    "wikidata": "https://www.wikidata.org/entity/Q174596"
+  },
+  {
+    "id_livro": 4,
+    "gutenberg_id": 11,
+    "title": "Alice's Adventures in Wonderland",
+    "year": 1865,
+    "open_library": "https://openlibrary.org/works/OL138052W",
+    "wikidata": "https://www.wikidata.org/entity/Q92640"
+  },
+  {
+    "id_livro": 7,
+    "gutenberg_id": 1513,
+    "title": "Romeo and Juliet",
+    "year": 1597,
+    "reviewed_source": "https://www.rsc.org.uk/romeo-and-juliet/about-the-play/dates-and-sources"
+  },
+  {
+    "id_livro": 8,
+    "gutenberg_id": 345,
+    "title": "Dracula",
+    "year": 1897,
+    "open_library": "https://openlibrary.org/works/OL85892W",
+    "wikidata": "https://www.wikidata.org/entity/Q41542"
+  },
+  {
+    "id_livro": 10,
+    "gutenberg_id": 43,
+    "title": "The strange case of Dr. Jekyll and Mr. Hyde",
+    "year": 1886,
+    "reviewed_source": "https://www.loc.gov/item/50041978/"
+  },
+  {
+    "id_livro": 11,
+    "gutenberg_id": 145,
+    "title": "Middlemarch",
+    "year": 1871,
+    "reviewed_source": "https://exhibits-prod.library.cornell.edu/womenLit/feature/george-eliot-1819-1880"
+  },
+  {
+    "id_livro": 13,
+    "gutenberg_id": 67979,
+    "title": "The Blue Castle: a novel",
+    "year": 1926,
+    "open_library": "https://openlibrary.org/works/OL77775W",
+    "wikidata": "https://www.wikidata.org/entity/Q7718738"
+  },
+  {
+    "id_livro": 15,
+    "gutenberg_id": 1260,
+    "title": "Jane Eyre: An Autobiography",
+    "year": 1847,
+    "open_library": "https://openlibrary.org/works/OL1095427W",
+    "wikidata": "https://www.wikidata.org/entity/Q182961"
+  },
+  {
+    "id_livro": 16,
+    "gutenberg_id": 37106,
+    "title": "Little Women; Or, Meg, Jo, Beth, and Amy",
+    "year": 1868,
+    "reviewed_source": "https://www.loc.gov/exhibits/america-reads/1750-to-1899.html"
+  },
+  {
+    "id_livro": 17,
+    "gutenberg_id": 5200,
+    "title": "Metamorphosis",
+    "year": 1915,
+    "open_library": "https://openlibrary.org/works/OL498556W",
+    "wikidata": "https://www.wikidata.org/entity/Q184222"
+  },
+  {
+    "id_livro": 19,
+    "gutenberg_id": 2641,
+    "title": "A Room with a View",
+    "year": 1908,
+    "reviewed_source": "https://www.penguinrandomhouse.com/books/54690/a-room-with-a-view-by-e-m-forster/"
+  },
+  {
+    "id_livro": 20,
+    "gutenberg_id": 174,
+    "title": "The Picture of Dorian Gray",
+    "year": 1890,
+    "reviewed_source": "https://www.themorgan.org/collection/oscar-wilde/the-picture-of-dorian-gray"
+  },
+  {
+    "id_livro": 21,
+    "gutenberg_id": 98,
+    "title": "A Tale of Two Cities",
+    "year": 1859,
+    "reviewed_source": "https://www.folger.edu/explore/the-stuart-and-mimi-rose-collection/charles-dickens/"
+  },
+  {
+    "id_livro": 22,
+    "gutenberg_id": 64317,
+    "title": "The Great Gatsby",
+    "year": 1925,
+    "reviewed_source": "https://www.arts.gov/initiatives/nea-big-read/great-gatsby"
+  },
+  {
+    "id_livro": 23,
+    "gutenberg_id": 65238,
+    "title": "The Secret of Chimneys",
+    "year": 1925,
+    "open_library": "https://openlibrary.org/works/OL472542W",
+    "wikidata": "https://www.wikidata.org/entity/Q174654"
+  },
+  {
+    "id_livro": 24,
+    "gutenberg_id": 2600,
+    "title": "War and Peace",
+    "year": 1865,
+    "reviewed_source": "https://onlinebooks.library.upenn.edu/webbin/work?id=olbp106403"
+  },
+  {
+    "id_livro": 28,
+    "gutenberg_id": 1232,
+    "title": "The Prince",
+    "year": 1532,
+    "reviewed_source": "https://astorlibrary.com/books/the-prince/"
+  },
+  {
+    "id_livro": 33,
+    "gutenberg_id": 3207,
+    "title": "Leviathan",
+    "year": 1651,
+    "open_library": "https://openlibrary.org/works/OL653987W",
+    "wikidata": "https://www.wikidata.org/entity/Q193034"
+  },
+  {
+    "id_livro": 37,
+    "gutenberg_id": 25344,
+    "title": "The Scarlet Letter",
+    "year": 1850,
+    "reviewed_source": "https://www.loc.gov/exhibits/books-that-shaped-america/1850-to-1900.html"
+  },
+  {
+    "id_livro": 40,
+    "gutenberg_id": 55,
+    "title": "The Wonderful Wizard of Oz",
+    "year": 1900,
+    "reviewed_source": "https://www.loc.gov/item/03032405/"
+  },
+  {
+    "id_livro": 41,
+    "gutenberg_id": 1400,
+    "title": "Great Expectations",
+    "year": 1861,
+    "open_library": "https://openlibrary.org/works/OL8721462W",
+    "wikidata": "https://www.wikidata.org/entity/Q219552"
+  },
+  {
+    "id_livro": 43,
+    "gutenberg_id": 4300,
+    "title": "Ulysses",
+    "year": 1922,
+    "reviewed_source": "https://www.themorgan.org/exhibitions/online/ulysses/publishing-ulysses"
+  },
+  {
+    "id_livro": 45,
+    "gutenberg_id": 1080,
+    "title": "A Modest Proposal: For preventing the children of poor people in Ireland, from being a burden on their parents or country, and for making them beneficial to the publick",
+    "year": 1729,
+    "open_library": "https://openlibrary.org/works/OL20734W",
+    "wikidata": "https://www.wikidata.org/entity/Q264143"
+  },
+  {
+    "id_livro": 48,
+    "gutenberg_id": 161,
+    "title": "Sense and Sensibility",
+    "year": 1811,
+    "open_library": "https://openlibrary.org/works/OL66562W",
+    "wikidata": "https://www.wikidata.org/entity/Q274744"
+  },
+  {
+    "id_livro": 50,
+    "gutenberg_id": 244,
+    "title": "A Study in Scarlet",
+    "year": 1887,
+    "open_library": "https://openlibrary.org/works/OL262496W",
+    "wikidata": "https://www.wikidata.org/entity/Q223131"
+  },
+  {
+    "id_livro": 51,
+    "gutenberg_id": 76,
+    "title": "Adventures of Huckleberry Finn",
+    "year": 1884,
+    "reviewed_source": "https://www.loc.gov/exhibits/america-reads/1750-to-1899.html"
+  },
+  {
+    "id_livro": 52,
+    "gutenberg_id": 768,
+    "title": "Wuthering Heights",
+    "year": 1847,
+    "reviewed_source": "https://www.folger.edu/explore/the-stuart-and-mimi-rose-collection/emily-bronte/"
+  },
+  {
+    "id_livro": 56,
+    "gutenberg_id": 8492,
+    "title": "The King in Yellow",
+    "year": 1895,
+    "open_library": "https://openlibrary.org/works/OL8127201W",
+    "wikidata": "https://www.wikidata.org/entity/Q1195112"
+  },
+  {
+    "id_livro": 70,
+    "gutenberg_id": 209,
+    "title": "The Turn of the Screw",
+    "year": 1898,
+    "open_library": "https://openlibrary.org/works/OL276386W",
+    "wikidata": "https://www.wikidata.org/entity/Q625923"
+  },
+  {
+    "id_livro": 71,
+    "gutenberg_id": 61168,
+    "title": "The Man in the Brown Suit",
+    "year": 1924,
+    "open_library": "https://openlibrary.org/works/OL472549W",
+    "wikidata": "https://www.wikidata.org/entity/Q1167555"
+  },
+  {
+    "id_livro": 74,
+    "gutenberg_id": 57669,
+    "title": "The problem of Cell 13",
+    "year": 1905,
+    "open_library": "https://openlibrary.org/works/OL5780235W",
+    "wikidata": "https://www.wikidata.org/entity/Q3795335"
+  },
+  {
+    "id_livro": 75,
+    "gutenberg_id": 35,
+    "title": "The Time Machine",
+    "year": 1895,
+    "open_library": "https://openlibrary.org/works/OL52267W",
+    "wikidata": "https://www.wikidata.org/entity/Q627333"
+  },
+  {
+    "id_livro": 83,
+    "gutenberg_id": 1695,
+    "title": "The Man Who Was Thursday: A Nightmare",
+    "year": 1908,
+    "open_library": "https://openlibrary.org/works/OL76487W",
+    "wikidata": "https://www.wikidata.org/entity/Q959816"
+  },
+  {
+    "id_livro": 86,
+    "gutenberg_id": 16,
+    "title": "Peter Pan : $b [Peter and Wendy]",
+    "year": 1911,
+    "open_library": "https://openlibrary.org/works/OL462007W",
+    "wikidata": "https://www.wikidata.org/entity/Q3435337"
+  },
+  {
+    "id_livro": 91,
+    "gutenberg_id": 34901,
+    "title": "On Liberty",
+    "year": 1859,
+    "open_library": "https://openlibrary.org/works/OL1068091W",
+    "wikidata": "https://www.wikidata.org/entity/Q1055881"
+  },
+  {
+    "id_livro": 98,
+    "gutenberg_id": 863,
+    "title": "The Mysterious Affair at Styles",
+    "year": 1920,
+    "open_library": "https://openlibrary.org/works/OL472715W",
+    "wikidata": "https://www.wikidata.org/entity/Q472228"
+  },
+  {
+    "id_livro": 159,
+    "gutenberg_id": 41445,
+    "title": "Frankenstein; or, The modern Prometheus",
+    "year": 1818,
+    "open_library": "https://openlibrary.org/works/OL450063W",
+    "wikidata": "https://www.wikidata.org/entity/Q150827"
+  },
+  {
+    "id_livro": 172,
+    "gutenberg_id": 158,
+    "title": "Emma",
+    "year": 1815,
+    "open_library": "https://openlibrary.org/works/OL66513W",
+    "wikidata": "https://www.wikidata.org/entity/Q223880"
+  },
+  {
+    "id_livro": 180,
+    "gutenberg_id": 70175,
+    "title": "The secret of Father Brown",
+    "year": 1927,
+    "open_library": "https://openlibrary.org/works/OL76464W",
+    "wikidata": "https://www.wikidata.org/entity/Q82463"
+  },
+  {
+    "id_livro": 189,
+    "gutenberg_id": 219,
+    "title": "Heart of Darkness",
+    "year": 1899,
+    "open_library": "https://openlibrary.org/works/OL38663W",
+    "wikidata": "https://www.wikidata.org/entity/Q129778"
+  },
+  {
+    "id_livro": 190,
+    "gutenberg_id": 69700,
+    "title": "The case-book of Sherlock Holmes",
+    "year": 1927,
+    "open_library": "https://openlibrary.org/works/OL262426W",
+    "wikidata": "https://www.wikidata.org/entity/Q1129378"
+  },
+  {
+    "id_livro": 199,
+    "gutenberg_id": 2814,
+    "title": "Dubliners",
+    "year": 1914,
+    "open_library": "https://openlibrary.org/works/OL86320W",
+    "wikidata": "https://www.wikidata.org/entity/Q459592"
+  },
+  {
+    "id_livro": 200,
+    "gutenberg_id": 70114,
+    "title": "The Big Four",
+    "year": 1927,
+    "open_library": "https://openlibrary.org/works/OL471947W",
+    "wikidata": "https://www.wikidata.org/entity/Q734675"
+  },
+  {
+    "id_livro": 210,
+    "gutenberg_id": 1228,
+    "title": "On the Origin of Species By Means of Natural Selection: Or, the Preservation of Favoured Races in the Struggle for Life",
+    "year": 1859,
+    "open_library": "https://openlibrary.org/works/OL515051W",
+    "wikidata": "https://www.wikidata.org/entity/Q20124"
+  },
+  {
+    "id_livro": 220,
+    "gutenberg_id": 245,
+    "title": "Life on the Mississippi",
+    "year": 1883,
+    "open_library": "https://openlibrary.org/works/OL53959W",
+    "wikidata": "https://www.wikidata.org/entity/Q1131648"
+  },
+  {
+    "id_livro": 222,
+    "gutenberg_id": 1155,
+    "title": "The Secret Adversary",
+    "year": 1922,
+    "open_library": "https://openlibrary.org/works/OL471789W",
+    "wikidata": "https://www.wikidata.org/entity/Q617379"
+  },
+  {
+    "id_livro": 228,
+    "gutenberg_id": 26184,
+    "title": "Simple Sabotage Field Manual",
+    "year": 1944,
+    "open_library": "https://openlibrary.org/works/OL15186897W",
+    "wikidata": "https://www.wikidata.org/entity/Q107002715"
+  },
+  {
+    "id_livro": 231,
+    "gutenberg_id": 215,
+    "title": "The call of the wild",
+    "year": 1903,
+    "open_library": "https://openlibrary.org/works/OL14942956W",
+    "wikidata": "https://www.wikidata.org/entity/Q476871"
+  },
+  {
+    "id_livro": 233,
+    "gutenberg_id": 558,
+    "title": "The Thirty-Nine Steps",
+    "year": 1915,
+    "open_library": "https://openlibrary.org/works/OL76524W",
+    "wikidata": "https://www.wikidata.org/entity/Q2609365"
+  },
+  {
+    "id_livro": 236,
+    "gutenberg_id": 135,
+    "title": "Les Misérables",
+    "year": 1862,
+    "open_library": "https://openlibrary.org/works/OL1063588W",
+    "wikidata": "https://www.wikidata.org/entity/Q180736"
+  },
+  {
+    "id_livro": 238,
+    "gutenberg_id": 389,
+    "title": "The Great God Pan",
+    "year": 1894,
+    "open_library": "https://openlibrary.org/works/OL3388961W",
+    "wikidata": "https://www.wikidata.org/entity/Q1394704"
+  },
+  {
+    "id_livro": 245,
+    "gutenberg_id": 974,
+    "title": "The Secret Agent: A Simple Tale",
+    "year": 1907,
+    "open_library": "https://openlibrary.org/works/OL39108W",
+    "wikidata": "https://www.wikidata.org/entity/Q1247666"
+  },
+  {
+    "id_livro": 260,
+    "gutenberg_id": 921,
+    "title": "De Profundis",
+    "year": 1905,
+    "open_library": "https://openlibrary.org/works/OL14877880W",
+    "wikidata": "https://www.wikidata.org/entity/Q1249459"
+  },
+  {
+    "id_livro": 261,
+    "gutenberg_id": 173,
+    "title": "The Insidious Dr. Fu Manchu",
+    "year": 1913,
+    "open_library": "https://openlibrary.org/works/OL2288684W",
+    "wikidata": "https://www.wikidata.org/entity/Q5979985"
+  },
+  {
+    "id_livro": 276,
+    "gutenberg_id": 58585,
+    "title": "The Prophet",
+    "year": 1923,
+    "open_library": "https://openlibrary.org/works/OL318900W",
+    "wikidata": "https://www.wikidata.org/entity/Q1196302"
+  }
+]
