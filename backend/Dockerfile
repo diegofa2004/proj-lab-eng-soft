@@ -15,13 +15,22 @@ COPY scripts ./scripts
 
 EXPOSE 8000
 
-# Keep model download independent from the API image.  In particular, the
-# downloader only needs the Hub client and must not pull PyTorch into backend.
-FROM python:3.12-slim AS model-downloader
+# Keep ONNX model inference and its runtime dependencies out of the main API
+# image, so the backend doesn't pull in PyTorch or ONNX Runtime.
+FROM python:3.12-slim AS recommender-runtime
 WORKDIR /app
-RUN python -m pip install --no-cache-dir huggingface-hub==0.36.0
+RUN python -m pip install --no-cache-dir fastembed==0.9.1 fastapi==0.162.0 uvicorn==0.54.0
+COPY app/recommender_service.py ./recommender_service.py
+ENV RECOMMENDER_MODEL_ID=sentence-transformers/all-MiniLM-L6-v2 \
+    FASTEMBED_CACHE_PATH=/models/fastembed
+EXPOSE 8001
+
+FROM recommender-runtime AS model-downloader
 COPY scripts/download_recommender_model.py ./download_recommender_model.py
 CMD ["python", "download_recommender_model.py"]
+
+FROM recommender-runtime AS recommender-service
+CMD ["python", "-m", "uvicorn", "recommender_service:app", "--host", "0.0.0.0", "--port", "8001"]
 
 FROM base AS development
 COPY requirements-dev.txt ./

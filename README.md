@@ -22,11 +22,14 @@ the background, pass `-d`:
 
 The root file includes `infra/docker-compose.dev.yml`. On first startup, the
 backend generates a private JWT key in the `jwt-secret-dev` Docker volume.
-The first startup also downloads the local MiniLM recommendation model into a
-Docker volume. Later starts reuse the downloaded files. The model is used for
-semantic book discovery; it does not require local training. Its download runs
-in a lightweight separate container, so PyTorch is not installed in the API
-image just to fetch model files.
+The first startup also downloads the local MiniLM embedding model and a
+MiniLM cross-encoder reranker into the persistent `recommender-models` Docker
+volume. Later starts reuse the files. Both models run locally and require no
+training. The reranker uses a quantized ONNX model on AVX2 CPUs and the standard
+ONNX model on other supported CPUs. Downloads run in a separate container; the
+API and model services do not need PyTorch. If a model download fails, retry
+the startup script and check the `recommender-model` logs; Premium text search
+is unavailable until the reranker is ready.
 
 The key survives container restarts and `docker compose down`; no local env
 file or manual setup is needed. To override it, set `JWT_SECRET_KEY` in your
