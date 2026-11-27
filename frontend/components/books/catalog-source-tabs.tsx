@@ -16,7 +16,7 @@ export default function CatalogSourceTabs({ filters }: { filters: BookSearchFilt
   return (
     <nav
       aria-label="Catalog source"
-      className="inline-flex flex-wrap gap-1 rounded-full border border-black/10 bg-white/55 p-1 shadow-xs backdrop-blur-xs"
+      className="livrusp-unframed inline-flex flex-wrap gap-1 rounded-full border border-black/10 bg-white/55 p-1 shadow-xs backdrop-blur-xs"
     >
       {SOURCE_TABS.map((tab) => {
         const isActive = filters.source === tab.value;

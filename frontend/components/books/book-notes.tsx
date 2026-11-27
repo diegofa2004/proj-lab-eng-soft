@@ -51,7 +51,7 @@ export default function BookNotes({ bookId, currentUser, notes, loadError = null
 
   if (!currentUser) {
     return (
-      <section className={`${card} p-8`}>
+      <section className={`livrusp-unframed ${card} p-8`}>
         <h2 className="font-serif text-3xl font-normal tracking-tight text-black">
           Personal notes
         </h2>
@@ -187,7 +187,7 @@ export default function BookNotes({ bookId, currentUser, notes, loadError = null
   }
 
   return (
-    <section className={`${card} p-8`}>
+    <section className={`livrusp-unframed ${card} p-8`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-serif text-3xl font-normal tracking-tight text-black">

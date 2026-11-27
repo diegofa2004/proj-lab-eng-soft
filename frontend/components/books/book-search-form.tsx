@@ -73,7 +73,7 @@ export default function BookSearchForm({
   return (
     <section
       aria-label="Search books"
-      className={`${card} p-6 sm:p-8`}
+      className={`livrusp-unframed ${card} p-6 sm:p-8`}
     >
       {/* The key remounts the form so the fields reflect the current URL after navigation. */}
       <Form
