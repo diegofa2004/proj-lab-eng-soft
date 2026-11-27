@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 
 import type { CanonicalGenre } from "@/app/lib/books";
 import type { OwnedBookDetail } from "@/app/lib/writing";
+import CoverInput, { uploadCover } from "@/components/writing/cover-input";
 import {
   card,
   cardInset,
@@ -31,7 +32,7 @@ type CreatedBook = {
 
 type PublicationDraft = Pick<
   OwnedBookDetail,
-  "id_livro" | "titulo" | "descricao" | "data_publicacao" | "total_paginas" | "generos_canonicos" | "total_capitulos"
+  "id_livro" | "titulo" | "descricao" | "data_publicacao" | "total_paginas" | "generos_canonicos" | "total_capitulos" | "tem_capa"
 >;
 
 function extractErrorMessage(data: unknown, fallback: string): string {
@@ -122,6 +123,7 @@ export default function PublicationForm({
   const [totalPaginas, setTotalPaginas] = useState(String(initialBook?.total_paginas ?? 1));
   const [genreIds, setGenreIds] = useState<number[]>(initialBook?.generos_canonicos?.map((genre) => genre.id_genero_canonico) ?? []);
   const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [publishNow, setPublishNow] = useState(Boolean(initialBook));
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -167,6 +169,16 @@ export default function PublicationForm({
       setMessage("EPUB files must be at most 50 MB.");
       return;
     }
+    if (!coverFile && !initialBook?.tem_capa) {
+      setStatus("error");
+      setMessage("Choose a cover image for this book.");
+      return;
+    }
+    if (coverFile && (coverFile.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(coverFile.type))) {
+      setStatus("error");
+      setMessage("Choose a JPEG, PNG, or WebP image up to 5 MB.");
+      return;
+    }
 
     const payload = {
       titulo: cleanTitle,
@@ -181,6 +193,7 @@ export default function PublicationForm({
 
     try {
       if (initialBook) {
+        if (coverFile) await uploadCover(initialBook.id_livro, coverFile);
         const response = await fetch(`/api/books/${initialBook.id_livro}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -201,6 +214,8 @@ export default function PublicationForm({
         return;
       }
 
+      let bookId = createdId;
+      if (bookId === null) {
       const createResponse = await fetch("/api/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -215,8 +230,10 @@ export default function PublicationForm({
       }
 
       const created = (await createResponse.json()) as CreatedBook;
-      const bookId = created.id_livro;
+      bookId = created.id_livro;
       setCreatedId(bookId);
+      }
+      if (coverFile) await uploadCover(bookId, coverFile);
 
       if (file) {
         const uploadBody = new FormData();
@@ -262,9 +279,9 @@ export default function PublicationForm({
           : "Your draft is saved. You can continue editing it from the writing studio.",
       );
       router.refresh();
-    } catch {
+    } catch (error) {
       setStatus("error");
-      setMessage("The publishing service is unavailable. Please try again.");
+      setMessage(error instanceof Error ? error.message : "The publishing service is unavailable. Please try again.");
     }
   }
 
@@ -300,6 +317,10 @@ export default function PublicationForm({
 
   return (
     <form className="space-y-6" noValidate onSubmit={handleSubmit}>
+      <section className={`p-6 sm:p-8 ${card}`}>
+        <CoverInput onChange={setCoverFile} required={!initialBook?.tem_capa} />
+        {initialBook?.tem_capa ? <p className="mt-2 text-sm text-black/60">This draft already has a cover. Choose an image to replace it.</p> : null}
+      </section>
       <section className={`p-6 sm:p-8 lg:p-10 ${card}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

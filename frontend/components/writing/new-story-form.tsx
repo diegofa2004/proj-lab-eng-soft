@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { card, primaryCompact } from "@/app/lib/ui";
+import CoverInput, { uploadCover } from "@/components/writing/cover-input";
 
 const fieldClassName =
   "block w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black shadow-2xs outline-none transition placeholder:text-black/40 hover:border-[#1E2E4F]/50 focus:border-[#1E2E4F] focus:ring-2 focus:ring-[#82A7D5]/50";
@@ -24,6 +25,8 @@ export default function NewStoryForm({ today }: { today: string }) {
   const [titulo, setTitulo] = useState("");
   const [status, setStatus] = useState<"idle" | "creating" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [cover, setCover] = useState<File | null>(null);
+  const [draftId, setDraftId] = useState<number | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,10 +37,22 @@ export default function NewStoryForm({ today }: { today: string }) {
       setMessage("Give your story a title before creating the draft.");
       return;
     }
+    if (!cover) {
+      setStatus("error");
+      setMessage("Choose a cover image before creating your story.");
+      return;
+    }
+    if (cover.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(cover.type)) {
+      setStatus("error");
+      setMessage("Choose a JPEG, PNG, or WebP image up to 5 MB.");
+      return;
+    }
 
     setStatus("creating");
     setMessage("");
     try {
+      let bookId = draftId;
+      if (bookId === null) {
       const response = await fetch("/api/books?story=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -60,10 +75,14 @@ export default function NewStoryForm({ today }: { today: string }) {
         return;
       }
       const created = (await response.json()) as { id_livro: number };
-      router.push(`/write/${created.id_livro}`);
-    } catch {
+      bookId = created.id_livro;
+      setDraftId(bookId);
+      }
+      await uploadCover(bookId, cover);
+      router.push(`/write/${bookId}`);
+    } catch (error) {
       setStatus("error");
-      setMessage("The writing service is unavailable. Please try again.");
+      setMessage(error instanceof Error ? error.message : "The writing service is unavailable. Please try again.");
     }
   }
 
@@ -87,6 +106,7 @@ export default function NewStoryForm({ today }: { today: string }) {
           {status === "creating" ? "Creating..." : "Start writing"}
         </button>
       </div>
+      <div className="mt-4"><CoverInput onChange={setCover} required /></div>
       {status === "error" ? (
         <p className="mt-3 text-sm font-medium text-red-700" role="alert">
           {message}

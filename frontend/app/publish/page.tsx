@@ -92,6 +92,7 @@ export default async function PublishPage({
                 total_paginas: draft.total_paginas,
                 generos_canonicos: draft.generos_canonicos,
                 total_capitulos: draft.total_capitulos,
+                tem_capa: draft.tem_capa,
               } : null}
               key={draft?.id_livro ?? "new"}
               today={today}

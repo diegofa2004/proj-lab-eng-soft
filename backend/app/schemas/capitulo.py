@@ -69,6 +69,7 @@ class OwnedBookSummary(LivroPublic):
 
 class OwnedBookDetail(OwnedBookSummary):
     edicao_antiga: bool = False
+    tem_capa: bool = False
     autores: list[AutorPublic]
     generos: list[GeneroPublic]
     generos_canonicos: list[GeneroCanonicoPublic]

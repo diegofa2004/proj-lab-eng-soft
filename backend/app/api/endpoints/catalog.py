@@ -39,6 +39,7 @@ from app.services.epub import ChapterSource, GeneratedEpub, generate_epub
 router = APIRouter(tags=["Catalog"])
 CONTENT = Path("content")
 MAX_BYTES = 50 * 1024 * 1024
+MAX_COVER_BYTES = 5 * 1024 * 1024
 EPUB_MIME_TYPE = "application/epub+zip"
 
 
@@ -281,6 +282,12 @@ def is_archived_story_edition(db, book: Livro) -> bool:
 
 
 def metadata(db, row, data):
+    if data.status_publicacao == "publicado" and row.origem == "usuario":
+        cover = db.get(CapaLivro, row.id_livro)
+        if cover is None or not (
+            cover.imagem or (CONTENT / "covers" / f"{row.id_livro}.jpg").is_file()
+        ):
+            raise HTTPException(422, "Add a cover image before publishing")
     chapters = book_chapter_sources(db, row.id_livro)
     generated = None
     generated_path = None
@@ -471,6 +478,33 @@ def upload(book_id: int, db: DB, user: Reader, file: UploadFile = File()):
         tmp.unlink(missing_ok=True)
 
 
+@router.put("/books/{book_id}/cover", status_code=204)
+async def upload_cover(book_id: int, db: DB, user: Reader, file: UploadFile = File()):
+    row = owned_book(db, user, book_id)
+    grant_publish(db, user)
+    if row.status_publicacao == "publicado" or is_archived_story_edition(db, row):
+        raise HTTPException(409, "Only editable drafts can change their cover")
+    image = await file.read(MAX_COVER_BYTES + 1)
+    if len(image) > MAX_COVER_BYTES:
+        raise HTTPException(413, "Cover images must be at most 5 MB")
+    if image.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif image.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif len(image) >= 12 and image[:4] == b"RIFF" and image[8:12] == b"WEBP":
+        mime = "image/webp"
+    else:
+        raise HTTPException(422, "Choose a JPEG, PNG, or WebP image")
+    cover = db.get(CapaLivro, book_id)
+    if cover is None:
+        cover = CapaLivro(id_livro=book_id, arquivo=f"/v2/books/{book_id}/cover", tipo_mime=mime)
+    cover.imagem = image
+    cover.tipo_mime = mime
+    cover.fonte_url = None
+    db.add(cover)
+    db.commit()
+
+
 @router.get(
     "/books/{book_id}/content",
     response_class=FileResponse,
@@ -507,7 +541,10 @@ def cover(book_id: int, db: DB, user: OptionalReader):
     book = require(db.get(Livro, book_id))
     if (
         book.status_bloqueado
-        or book.status_publicacao != "publicado"
+        or (
+            book.status_publicacao != "publicado"
+            and (user is None or book.id_publicador != user.id)
+        )
         or not can_view_book(book, user)
     ):
         raise HTTPException(404, "Not found")

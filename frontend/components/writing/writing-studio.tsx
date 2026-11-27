@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type Chapter, type OwnedBookDetail } from "@/app/lib/writing";
+import CoverInput, { uploadCover } from "@/components/writing/cover-input";
 import {
   card,
   cardInset,
@@ -57,6 +58,9 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isRemovingPublication, setIsRemovingPublication] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [hasCover, setHasCover] = useState(book.tem_capa);
+  const [savingCover, setSavingCover] = useState(false);
 
   const active = chapters.find((chapter) => chapter.id_capitulo === activeId) ?? null;
   const activeRef = useRef<Chapter | null>(active);
@@ -71,6 +75,21 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
   const totalWords = chapters.reduce((sum, chapter) => sum + countWords(chapter.conteudo), 0);
   const totalPages = Math.max(1, Math.ceil(totalWords / 300));
   const titleError = Boolean(active && editable && !active.titulo.trim());
+
+  async function saveCover() {
+    if (!coverFile || savingCover) return;
+    setSavingCover(true);
+    try {
+      await uploadCover(book.id_livro, coverFile);
+      setHasCover(true);
+      setFeedback(null);
+      setCoverFile(null);
+    } catch (error) {
+      setFeedback({ tone: "error", text: error instanceof Error ? error.message : "Could not upload the cover." });
+    } finally {
+      setSavingCover(false);
+    }
+  }
 
   useEffect(() => {
     activeRef.current = active;
@@ -458,6 +477,15 @@ export default function WritingStudio({ book }: { book: OwnedBookDetail }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
       <aside className={`h-fit p-4 ${card}`}>
+        {editable ? (
+          <div className="mb-5 border-b border-black/10 pb-4">
+            <CoverInput onChange={setCoverFile} required={!hasCover} />
+            {hasCover ? <p className="mt-2 text-xs text-black/60">Cover saved.</p> : null}
+            <button className={`${secondaryCompact} mt-3`} disabled={!coverFile || savingCover} onClick={saveCover} type="button">
+              {savingCover ? "Uploading..." : "Save cover"}
+            </button>
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#556B45]">

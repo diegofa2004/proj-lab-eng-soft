@@ -37,6 +37,7 @@ export type OwnedBookSummary = {
 
 export type OwnedBookDetail = OwnedBookSummary & {
   edicao_antiga: boolean;
+  tem_capa: boolean;
   autores: Author[];
   generos: Genre[];
   generos_canonicos: CanonicalGenre[];

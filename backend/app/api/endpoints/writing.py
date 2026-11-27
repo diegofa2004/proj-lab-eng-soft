@@ -66,6 +66,7 @@ def _book_chapters(db: Session, book_id: int) -> list[Capitulo]:
 
 def _book_detail(db: Session, book: Livro, user: User) -> dict:
     metrics = book_metrics(db, [book])[book.id_livro]
+    cover = db.get(CapaLivro, book.id_livro)
     return {
         **summary_payload(
             book,
@@ -74,6 +75,9 @@ def _book_detail(db: Session, book: Livro, user: User) -> dict:
             CONTENT_DIR,
         ),
         "edicao_antiga": is_archived_story_edition(db, book),
+        "tem_capa": bool(
+            cover and (cover.imagem or (CONTENT_DIR / "covers" / f"{book.id_livro}.jpg").is_file())
+        ),
         "autores": db.scalars(
             select(Autor)
             .join(LivroAutor, LivroAutor.id_autor == Autor.id_autor)
