@@ -63,7 +63,7 @@ def unbookmark(tipo: TipoItemLista, book_id: int, db: DB, user: Reader):
 def notes(db: DB, user: Reader, book_id: int | None = None):
     query = mine(db, user, NotaPessoal).join(Livro).where(visible_book_filter(user))
     if book_id is not None:
-        query = query.filter_by(id_livro=book_id)
+        query = query.where(NotaPessoal.id_livro == book_id)
     return db.scalars(query.order_by(NotaPessoal.id_nota)).all()
 
 
