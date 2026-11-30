@@ -3,7 +3,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: livrusp-books-restore
-  namespace: meuapp
+  namespace: livrusp
 spec:
   restartPolicy: Never
   nodeSelector:
