@@ -7,3 +7,7 @@ dist/
 cypress/videos/
 cypress/screenshots/
 *.tsbuildinfo
+.git/
+coverage/
+*.key
+*.pem

@@ -123,3 +123,8 @@ docker run --rm -p 127.0.0.1:8000:8000 proj-lab-eng-soft-backend
 References: [FastAPI with Docker](https://fastapi.tiangolo.com/deployment/docker/),
 [Compose include](https://docs.docker.com/reference/compose-file/include/), and
 [startup order](https://docs.docker.com/compose/how-tos/startup-order/).
+
+## Production images
+
+For ARM64 images published to GHCR and the server deployment procedure, see
+[infra/DEPLOY-GHCR.md](infra/DEPLOY-GHCR.md).

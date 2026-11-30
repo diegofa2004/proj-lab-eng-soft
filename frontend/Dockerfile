@@ -2,9 +2,7 @@
 # Uso:
 #   docker build --target development -t pcs3443-frontend:dev ./frontend
 #   docker build --target production  -t pcs3443-frontend:prod ./frontend
-# Nota: em produção o frontend vai para a Vercel (ver /infra/README.md);
-# a imagem production existe para preview local / self-host.
-# (No dia a dia, use /infra/docker-compose.dev.yml e docker-compose.prod.yml)
+# A imagem de produção executa o servidor Next.js standalone.
 
 FROM node:24-alpine AS base
 WORKDIR /app

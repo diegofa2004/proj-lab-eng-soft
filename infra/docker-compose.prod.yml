@@ -1,0 +1,41 @@
+# Set IMAGE_PREFIX and IMAGE_TAG to the published GHCR image names.
+services:
+  model-downloader:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-model-downloader:${IMAGE_TAG:?set IMAGE_TAG}
+    volumes:
+      - recommender-models:/models
+    restart: "no"
+
+  recommender:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-recommender:${IMAGE_TAG:?set IMAGE_TAG}
+    volumes:
+      - recommender-models:/models:ro
+    depends_on:
+      model-downloader:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  backend:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-backend:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
+      DEMO_BILLING: ${DEMO_BILLING:-false}
+      RECOMMENDER_URL: http://recommender:8001
+    volumes:
+      - books:/app/content
+    restart: unless-stopped
+
+  frontend:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-frontend:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  books:
+  recommender-models:
