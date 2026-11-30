@@ -12,4 +12,7 @@ if [ -z "${JWT_SECRET_KEY:-}" ]; then
 fi
 
 alembic upgrade head
+if [ "${LIVRUSP_LOCAL_BOOTSTRAP:-0}" = "1" ]; then
+    (python -m scripts.bootstrap_local_catalog && python -m scripts.restore_local_covers) &
+fi
 exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload

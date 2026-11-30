@@ -52,6 +52,49 @@ Compose connects the backend to the PostgreSQL compartilhado before starting the
 frontend. This configuration is for local development against the shared
 database.
 
+## Local database
+
+To run without the shared database, start the isolated local stack instead:
+
+```bash
+./scripts/dev-up-local.sh -d
+```
+
+Omit `-d` to follow the logs. The first startup creates a separate PostgreSQL
+volume, runs migrations and restores the Gutenberg catalog in the background from the reviewed
+snapshot in `reports/`. It reuses EPUBs and covers from the existing
+`proj-lab-eng-soft_books-dev` volume when present, copying them into the local
+stack without modifying the originals. On a new machine, missing EPUBs are
+downloaded from a Gutenberg mirror, which can make the first startup much
+slower and requires internet access. The application starts while the catalog
+is being populated. Unavailable books are retried on the next startup. Missing
+covers are downloaded in the background and retried later if
+the mirror is unavailable. Snapshot descriptions are initially excerpts of up
+to 500 characters. The local stack attempts to retrieve complete Gutenberg
+synopses in the background without overwriting subsequent manual edits. This
+snapshot is not a full backup of the shared database.
+
+Local accounts, reading progress, subscriptions and publications are separate
+from the shared server and are not restored by the catalog snapshot. The local
+database and EPUB files persist across normal container restarts. The model
+cache is shared with the development stack to avoid downloading the models
+again; embeddings are generated for the local database as needed.
+
+To inspect or stop the local stack, use:
+
+```bash
+docker compose -p livrusp-local -f infra/docker-compose.dev.yml -f infra/docker-compose.local.yml logs -f backend
+docker compose -p livrusp-local -f infra/docker-compose.dev.yml -f infra/docker-compose.local.yml down
+```
+
+These Compose commands require `DATABASE_URL` to be set for interpolation;
+the launcher sets it automatically. To use them directly, run
+`export DATABASE_URL=postgresql+psycopg2://livrusp:livrusp_local_dev@db:5432/livrusp`
+in that terminal first. The local PostgreSQL credentials are for development
+only and the database is not exposed on a host port. Use `./scripts/dev-up.sh`
+to connect to the shared server as before; stop the local stack before switching
+because both use ports 3000 and 8000.
+
 ## Administrator dashboard
 
 The public sign-up always creates a reader account. To use the administrator

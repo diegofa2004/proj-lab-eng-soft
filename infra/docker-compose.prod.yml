@@ -1,5 +1,20 @@
 # Set IMAGE_PREFIX and IMAGE_TAG to the published GHCR image names.
 services:
+  db:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-postgres:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-livrusp}
+      POSTGRES_DB: ${POSTGRES_DB:-livrusp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
   model-downloader:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-model-downloader:${IMAGE_TAG:?set IMAGE_TAG}
     volumes:
@@ -18,12 +33,19 @@ services:
   backend:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}-backend:${IMAGE_TAG:?set IMAGE_TAG}
     environment:
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:-}
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-livrusp}
+      POSTGRES_DB: ${POSTGRES_DB:-livrusp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
       DEMO_BILLING: ${DEMO_BILLING:-false}
       RECOMMENDER_URL: http://recommender:8001
     volumes:
       - books:/app/content
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -39,3 +61,4 @@ services:
 volumes:
   books:
   recommender-models:
+  postgres-data:

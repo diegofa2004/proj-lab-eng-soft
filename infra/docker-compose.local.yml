@@ -1,0 +1,36 @@
+# Local-only override: use a separate project, database and content volume.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: livrusp
+      POSTGRES_PASSWORD: livrusp_local_dev
+      POSTGRES_DB: livrusp
+    volumes:
+      - local-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U livrusp -d livrusp"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    environment:
+      DATABASE_URL: postgresql+psycopg2://livrusp:livrusp_local_dev@db:5432/livrusp
+      LIVRUSP_LOCAL_BOOTSTRAP: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      start_period: 15m
+    volumes:
+      - ../reports/inventario-livros-triados-2026-11-26.csv:/app/catalog-snapshot.csv:ro
+      - legacy-books:/legacy-books:ro
+
+volumes:
+  local-postgres:
+  recommender-models:
+    external: true
+    name: proj-lab-eng-soft_recommender-models
+  legacy-books:
+    external: true
+    name: proj-lab-eng-soft_books-dev

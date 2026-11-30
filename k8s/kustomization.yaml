@@ -4,11 +4,14 @@ namespace: meuapp
 resources:
   - namespace.yaml
   - storage.yaml
+  - postgres.yaml
   - backend.yaml
   - frontend.yaml
   - recommender.yaml
 # Replace with the full published sha-<commit> tag before deploying.
 images:
+  - name: ghcr.io/diegofa2004/proj-lab-eng-soft-postgres
+    newTag: sha-REPLACE_ME
   - name: ghcr.io/diegofa2004/proj-lab-eng-soft-backend
     newTag: sha-REPLACE_ME
   - name: ghcr.io/diegofa2004/proj-lab-eng-soft-frontend

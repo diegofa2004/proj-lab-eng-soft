@@ -42,4 +42,5 @@ RUN python -m pip install --no-cache-dir -r requirements-dev.txt
 CMD ["sh", "./dev-entrypoint.sh"]
 
 FROM base AS production
-CMD ["sh", "-c", "alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+COPY prod-entrypoint.sh ./
+CMD ["sh", "./prod-entrypoint.sh"]

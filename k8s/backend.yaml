@@ -18,17 +18,47 @@ spec:
         kubernetes.io/arch: arm64
       imagePullSecrets:
         - name: ghcr-secret
+      initContainers:
+        - name: wait-for-postgres
+          image: ghcr.io/diegofa2004/proj-lab-eng-soft-postgres
+          command:
+            - sh
+            - -c
+            - 'until pg_isready -h postgres-service -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 2; done'
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: livrusp-postgres
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: livrusp-postgres
+                  key: POSTGRES_DB
       containers:
         - name: backend
           image: ghcr.io/diegofa2004/proj-lab-eng-soft-backend
           ports:
             - containerPort: 8000
           env:
-            - name: DATABASE_URL
+            - name: POSTGRES_HOST
+              value: postgres-service
+            - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: livrusp-backend
-                  key: DATABASE_URL
+                  name: livrusp-postgres
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: livrusp-postgres
+                  key: POSTGRES_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: livrusp-postgres
+                  key: POSTGRES_PASSWORD
             - name: JWT_SECRET_KEY
               valueFrom:
                 secretKeyRef:
