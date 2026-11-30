@@ -2,9 +2,21 @@
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-repo_dir="$(git -C "$script_dir" rev-parse --show-toplevel)"
 revision="${1:-HEAD}"
-commit_sha="$(git -C "$repo_dir" rev-parse --verify "${revision}^{commit}")"
+
+# A full SHA identifies the image tag even on a server with no Git checkout.
+if [[ "$revision" =~ ^(sha-)?([[:xdigit:]]{40})$ ]]; then
+  commit_sha="${BASH_REMATCH[2],,}"
+elif command -v git >/dev/null 2>&1 && git -C "$script_dir" rev-parse --git-dir >/dev/null 2>&1; then
+  if ! commit_sha="$(git -C "$script_dir" rev-parse --verify "${revision}^{commit}" 2>/dev/null)"; then
+    printf 'Não foi possível resolver o commit: %s\n' "$revision" >&2
+    exit 1
+  fi
+else
+  printf 'Sem um repositório Git, informe o SHA completo de 40 caracteres da imagem publicada.\n' >&2
+  printf 'Uso: %s <sha-completo>\n' "$0" >&2
+  exit 1
+fi
 
 # Build an isolated Kustomize directory so the tracked files stay unchanged.
 temporary_dir="$(mktemp -d)"

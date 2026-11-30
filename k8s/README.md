@@ -137,6 +137,10 @@ verifique os logs e reinicie o deployment após corrigir o acesso à rede. A bus
 semântica depende do recomendador pronto.
 
 `deploy.sh` seleciona as cinco imagens do commit informado, sem modificar os
-manifests versionados. Ele não publica imagens, não cria Secrets nem restaura
-dados. Mantenha backups regulares do PostgreSQL e dos EPUBs antes de alterar o
-cluster. Estes manifests precisam ser validados no cluster de destino.
+manifests versionados. Em um checkout Git, aceita `HEAD`, branches e outras
+referências. Fora de um repositório, informe o SHA completo de 40 caracteres
+das imagens já publicadas: `./k8s/deploy.sh <sha-completo>`. Copie a pasta
+`k8s/` inteira para o servidor. O script não publica imagens, não cria Secrets
+nem restaura dados. Mantenha backups regulares do PostgreSQL e dos EPUBs antes
+de alterar o cluster. Estes manifests precisam ser validados no cluster de
+destino.
