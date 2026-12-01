@@ -127,6 +127,7 @@ O programa usa o banco compartilhado da equipe em `64.181.185.118:30432`. Ao ini
 3. Explore **For You**, **Library**, **Favorites** e **Friends**. Abra um livro disponível para mostrar o leitor, o progresso, as notas e as avaliações.
 4. Use **Write** e **Publish** para mostrar a escrita e a publicação. A publicação depende da permissão da conta e dos requisitos da obra.
 5. Pela página de assinatura no perfil, apresente o Premium e, depois, **Discover**. O pagamento é **simulado, sem cobrança real**; o checkout precisa estar habilitado e as recomendações dependem dos modelos. A conta deve ter 18 anos ou mais.
+6. Para a conta administrativa, peça acesso da senha para a conta matheus
 
 ## 4. Parar ou iniciar novamente
 
