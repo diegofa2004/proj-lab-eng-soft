@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { isSameOriginRequest } from "@/app/api/_lib/subscription";
 import { getBackendUrl, type StatusPublicacao } from "@/app/lib/books";
 import { accessTokenCookieName } from "@/app/lib/session";
 
@@ -37,8 +38,7 @@ function isPositiveIntegerArray(value: unknown): value is number[] {
 }
 
 function validateOrigin(request: Request): NextResponse | null {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ detail: "Invalid request origin." }, { status: 403 });
   }
   return null;
