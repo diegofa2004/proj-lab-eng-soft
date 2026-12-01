@@ -4,9 +4,11 @@ O LivrUSP é uma plataforma para ler e publicar livros. Siga os passos abaixo pa
 
 **Antes de começar:** peça à equipe a **senha do banco de dados** e, para apresentar o painel administrativo, uma **conta de administrador**. Você também precisa de acesso ao repositório e à internet.
 
-## Acesso direto web (servidor oracle)
+# Acesso direto web (servidor oracle)
 https://livrusp.duckdns.org/
 
+
+# Acesso local 
 ## 1. Prepare o computador
 
 Escolha as instruções para seu sistema. Depois, continue em [Baixar e iniciar o projeto](#2-baixar-e-iniciar-o-projeto).
