@@ -127,9 +127,6 @@ O programa usa o banco compartilhado da equipe em `64.181.185.118:30432`. Ao ini
 3. Explore **For You**, **Library**, **Favorites** e **Friends**. Abra um livro disponível para mostrar o leitor, o progresso, as notas e as avaliações.
 4. Use **Write** e **Publish** para mostrar a escrita e a publicação. A publicação depende da permissão da conta e dos requisitos da obra.
 5. Pela página de assinatura no perfil, apresente o Premium e, depois, **Discover**. O pagamento é **simulado, sem cobrança real**; o checkout precisa estar habilitado e as recomendações dependem dos modelos. A conta deve ter 18 anos ou mais.
-6. Para mostrar a administração, entre com a conta de administrador e abra **[http://localhost:3000/admin](http://localhost:3000/admin)**. Mostre as páginas **Overview**, **Users**, **Books**, **Genres**, **Comments**, **Activity** e **Insights**.
-
-A conta administradora precisa ter pelo menos 18 anos. Cadastros, avaliações, assinaturas e ações administrativas alteram o banco compartilhado. Os arquivos EPUB ficam no computador: livros do servidor podem não abrir em uma instalação nova sem copiar seus arquivos.
 
 ## 4. Parar ou iniciar novamente
 
