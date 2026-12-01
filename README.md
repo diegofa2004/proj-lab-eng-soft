@@ -103,8 +103,8 @@ O Docker prepara o Node.js, o Python do backend e as bibliotecas da aplicação.
 2. Inicie a aplicação com o comando do seu sistema:
 
    **Windows (PowerShell):**
-
    ```powershell
+   Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
    powershell -ExecutionPolicy Bypass -File .\scripts\prd-up.ps1
    ```
 
