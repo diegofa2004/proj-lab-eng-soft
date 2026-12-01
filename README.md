@@ -120,7 +120,7 @@ O Docker prepara o Node.js, o Python do backend e as bibliotecas da aplicação.
    ./scripts/prd-up.sh -d
    ```
 
-3. Quando aparecer `Database password:`, digite ou cole a **senha do banco fornecida pela equipe** e pressione Enter. **A senha aparece no terminal**: evite compartilhar a tela nesse momento. Ela não é salva em arquivo pelo script, mas a conexão fica no ambiente do container Docker.
+3. Quando aparecer `Database password:`, digite ou cole livrusp e pressione Enter. a conexão fica no ambiente do container Docker.
 4. Aguarde o comando terminar. Na primeira vez, ele baixa e constrói as imagens e os modelos de recomendação; isso pode demorar alguns minutos.
 5. Abra **[http://localhost:3000](http://localhost:3000)** no navegador. A documentação da API está em [http://localhost:8000/docs](http://localhost:8000/docs).
 
@@ -133,7 +133,7 @@ O programa usa o banco compartilhado da equipe em `64.181.185.118:30432`. Ao ini
 3. Explore **For You**, **Library**, **Favorites** e **Friends**. Abra um livro disponível para mostrar o leitor, o progresso, as notas e as avaliações.
 4. Use **Write** e **Publish** para mostrar a escrita e a publicação. A publicação depende da permissão da conta e dos requisitos da obra.
 5. Pela página de assinatura no perfil, apresente o Premium e, depois, **Discover**. O pagamento é **simulado, sem cobrança real**; o checkout precisa estar habilitado e as recomendações dependem dos modelos. A conta deve ter 18 anos ou mais.
-6. Para a conta administrativa, peça acesso da senha para a conta matheus
+6. Para a conta administrativa, use a conta matheus com senha 12345678
 
 ## 4. Parar ou iniciar novamente
 
