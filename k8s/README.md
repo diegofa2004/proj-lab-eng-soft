@@ -60,8 +60,10 @@ Use senha própria e uma chave JWT privada de pelo menos 32 bytes. O backend
 codifica os componentes da URL automaticamente. Guarde os valores e preserve a
 chave JWT entre reinícios. Alterar a senha do Secret após a inicialização não
 altera automaticamente a senha já gravada no PostgreSQL: uma rotação exige
-alterar a senha no banco e no Secret de forma coordenada. O pagamento de
-demonstração está desativado; não há cobrança real integrada.
+alterar a senha no banco e no Secret de forma coordenada. O checkout de
+demonstração está ativado: ele concede Premium sem cobrança real. Não há
+provedor de pagamento integrado; defina `DEMO_BILLING` como `false` para
+desativar esse checkout.
 
 ## Restaurar o catálogo local em um cluster novo
 

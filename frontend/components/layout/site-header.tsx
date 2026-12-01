@@ -43,8 +43,8 @@ export default async function SiteHeader({
   const displayMode = viewer && (await cookies()).get(`livrusp_display_mode_${viewer.id}`)?.value === "dark" ? "dark" : "light";
 
   return (
-    <header className="livrusp-site-header grid min-h-20 grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-3 py-4 sm:gap-x-6">
-      <Link aria-label="LivrUSP Home" className="livrusp-site-logo inline-flex justify-self-start" href="/">
+    <header className="livrusp-site-header grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 sm:gap-x-6">
+      <Link aria-label="LivrUSP Home" className="livrusp-site-logo inline-flex items-center justify-self-start" href="/">
         <LivruspHeaderLogo />
       </Link>
 

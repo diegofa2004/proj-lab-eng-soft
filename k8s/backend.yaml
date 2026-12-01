@@ -65,7 +65,7 @@ spec:
                   name: livrusp-backend
                   key: JWT_SECRET_KEY
             - name: DEMO_BILLING
-              value: "false"
+              value: "true"
             - name: RECOMMENDER_URL
               value: http://recommender-service:8001
           readinessProbe:

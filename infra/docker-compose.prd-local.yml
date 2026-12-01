@@ -1,0 +1,87 @@
+# Local production-mode build using the shared development database.
+name: livrusp-prd-local
+services:
+  jwt-init:
+    build:
+      context: ../backend
+      target: production
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        import os, secrets
+        from pathlib import Path
+        path = Path('/run/livrusp-dev/jwt-secret')
+        if not path.is_file() or path.stat().st_size == 0:
+            os.umask(0o077)
+            path.write_text(secrets.token_hex(32) + '\n')
+    environment:
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+    volumes:
+      - jwt-secret:/run/livrusp-dev
+    restart: "no"
+
+  recommender-model:
+    build:
+      context: ../backend
+      target: model-downloader
+    volumes:
+      - recommender-models:/models
+    restart: "no"
+
+  recommender:
+    build:
+      context: ../backend
+      target: recommender-service
+    volumes:
+      - recommender-models:/models:ro
+    depends_on:
+      recommender-model:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      target: production
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      JWT_SECRET_KEY_FILE: /run/livrusp-dev/jwt-secret
+      BACKEND_CORS_ORIGINS: '["http://localhost:3000"]'
+      RECOMMENDER_URL: http://recommender:8001
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - books:/app/content
+      - jwt-secret:/run/livrusp-dev:ro
+    depends_on:
+      jwt-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      target: production
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  books:
+    name: proj-lab-eng-soft_books-dev
+  jwt-secret:
+    name: proj-lab-eng-soft_jwt-secret-dev
+  recommender-models:
+    name: proj-lab-eng-soft_recommender-models

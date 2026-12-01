@@ -52,6 +52,39 @@ Compose connects the backend to the PostgreSQL compartilhado before starting the
 frontend. This configuration is for local development against the shared
 database.
 
+## Local production-mode preview
+
+To build and run the production images locally against the Oracle PostgreSQL server:
+
+```bash
+./scripts/prd-up.sh -d
+```
+
+The script connects by default to `64.181.185.118:5432`, database and user
+`livrusp`. The PostgreSQL service must be reachable on that public address and
+port; `postgres-service` is an internal Kubernetes hostname. The script prompts
+for the database password and displays it as entered;
+it does not write it to a local file. Docker retains the connection in the container environment.
+Set `DATABASE_URL` beforehand for non-interactive use. The frontend uses the
+standalone Next.js server and the backend runs without reload; code changes
+require running the script again to rebuild. This stack uses the same local
+ports and the same books, JWT and model volumes as the shared-database dev
+stack, so stop that stack first with `docker compose down`. The backend runs
+Alembic migrations against the configured database on startup. The books volume
+contains files from the local dev stack and must correspond to the target database.
+The first startup
+may download recommendation models.
+
+To follow logs or stop this stack:
+
+```bash
+docker compose -f infra/docker-compose.prd-local.yml logs -f
+docker compose -f infra/docker-compose.prd-local.yml down
+```
+
+The production session cookie requires HTTPS, with browsers generally treating
+`http://localhost` as a secure context; use localhost for this preview.
+
 ## Local database
 
 To run without the shared database, start the isolated local stack instead:
