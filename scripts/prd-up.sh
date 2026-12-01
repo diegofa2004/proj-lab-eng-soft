@@ -5,7 +5,7 @@ repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
   database_host="${POSTGRES_HOST:-64.181.185.118}"
-  database_port="${POSTGRES_PORT:-5432}"
+  database_port="${POSTGRES_PORT:-30432}"
   database_user="${POSTGRES_USER:-livrusp}"
   database_name="${POSTGRES_DB:-livrusp}"
 

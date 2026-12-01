@@ -60,7 +60,7 @@ To build and run the production images locally against the Oracle PostgreSQL ser
 ./scripts/prd-up.sh -d
 ```
 
-The script connects by default to `64.181.185.118:5432`, database and user
+The script connects by default to `64.181.185.118:30432`, database and user
 `livrusp`. The PostgreSQL service must be reachable on that public address and
 port; `postgres-service` is an internal Kubernetes hostname. The script prompts
 for the database password and displays it as entered;

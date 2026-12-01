@@ -44,13 +44,13 @@ export default async function SiteHeader({
 
   return (
     <header className="livrusp-site-header grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 sm:gap-x-6">
-      <Link aria-label="LivrUSP Home" className="livrusp-site-logo inline-flex items-center justify-self-start" href="/">
+      <Link aria-label="LivrUSP Home" className="livrusp-site-logo inline-flex justify-self-start lg:-translate-x-4" href="/">
         <LivruspHeaderLogo />
       </Link>
 
       <nav
         aria-label="Primary"
-        className="livrusp-primary-nav col-span-3 row-start-2 flex flex-wrap items-center justify-center gap-4 rounded-full bg-[#E6EBF5]/90 px-5 py-3 text-sm font-semibold text-black shadow-xs backdrop-blur-xs lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:gap-7 lg:px-8"
+        className="livrusp-primary-nav col-span-3 row-start-2 flex min-w-0 w-fit max-w-full flex-wrap items-center justify-center justify-self-center gap-4 rounded-full bg-[#E6EBF5]/90 px-5 py-3 text-sm font-semibold text-black shadow-xs backdrop-blur-xs lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:gap-x-3 lg:gap-y-2 lg:px-4 lg:text-xs 2xl:gap-x-5 2xl:text-sm"
       >
         {links.map((item) => (
           <Link
