@@ -50,7 +50,7 @@ export default async function SiteHeader({
 
       <nav
         aria-label="Primary"
-        className="livrusp-primary-nav col-span-3 row-start-2 flex min-w-0 w-fit max-w-full flex-wrap items-center justify-center justify-self-center gap-4 rounded-full bg-[#E6EBF5]/90 px-5 py-3 text-sm font-semibold text-black shadow-xs backdrop-blur-xs lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:gap-x-3 lg:gap-y-2 lg:px-4 lg:text-xs 2xl:gap-x-5 2xl:text-sm"
+        className="livrusp-primary-nav col-span-3 row-start-2 flex min-w-0 w-fit max-w-full flex-wrap items-center justify-center justify-self-center gap-x-4 gap-y-2 rounded-full bg-[#E6EBF5]/90 px-6 py-3 text-sm font-semibold text-black shadow-xs backdrop-blur-xs lg:col-span-1 lg:col-start-2 lg:row-start-1"
       >
         {links.map((item) => (
           <Link
