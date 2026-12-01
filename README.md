@@ -1,206 +1,155 @@
 # LivrUSP
-Book reading and publishing application for the Software Engineering Laboratory.
 
-To run the development environment, install Docker Engine with Docker Compose
-plugin 2.20 or later, or use Docker Desktop. That Compose version is required
-because the root file uses `include`.
+O LivrUSP é uma plataforma para ler e publicar livros. Siga os passos abaixo para abrir o projeto no seu computador.
 
-From the `proj-lab-eng-soft` root directory, run:
+**Antes de começar:** peça à equipe a **senha do banco de dados** e, para apresentar o painel administrativo, uma **conta de administrador**. Você também precisa de acesso ao repositório e à internet.
 
-```bash
-./scripts/dev-up.sh
+## 1. Prepare o computador
+
+Escolha as instruções para seu sistema. Depois, continue em [Baixar e iniciar o projeto](#2-baixar-e-iniciar-o-projeto).
+
+### Windows
+
+1. Abra o **PowerShell como administrador** pelo menu Iniciar. Confirme que o gerenciador de pacotes do Windows está disponível:
+
+   ```powershell
+   winget --version
+   ```
+
+   Se o comando não existir, instale ou atualize o [App Installer](https://learn.microsoft.com/windows/package-manager/winget/) pela Microsoft Store.
+
+2. Instale o Git e o Docker Desktop:
+
+   ```powershell
+   winget install --id Git.Git -e --source winget
+   winget install --id Docker.DockerDesktop -e --source winget --interactive
+   ```
+
+   Aceite as solicitações de instalação e siga as telas. Na configuração do Docker, escolha **Hyper-V** ou **Docker VMM** se quiser executar sem WSL e se a opção estiver disponível. O instalador pode usar WSL 2 como padrão; a disponibilidade depende da versão do Windows e do computador. Consulte os [requisitos do Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) se necessário.
+
+3. Reinicie o Windows se solicitado. Abra o **Docker Desktop**, conclua sua configuração e aguarde ele iniciar com **Linux containers**.
+4. Feche e abra novamente o **PowerShell** pelo menu Iniciar para reconhecer os programas instalados. Os próximos comandos do Windows são executados nessa janela. Não é necessário instalar Python ou Ubuntu para usar o script Windows.
+
+### Linux (Ubuntu)
+
+Se você já tem Docker e Docker Compose funcionando, pule para [Conferir a instalação](#conferir-a-instalação).
+
+1. Abra o **Terminal** e instale Git, Python e as ferramentas necessárias:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y git python3 ca-certificates curl
+   ```
+
+   Se pedir a senha do computador, digite-a e pressione Enter. Ela não aparece enquanto você digita.
+
+2. Adicione o repositório oficial do Docker. Copie e cole o bloco inteiro no terminal:
+
+   ```bash
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   sudo tee /etc/apt/sources.list.d/docker.sources > /dev/null <<EOF
+   Types: deb
+   URIs: https://download.docker.com/linux/ubuntu
+   Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+   Components: stable
+   Architectures: $(dpkg --print-architecture)
+   Signed-By: /etc/apt/keyrings/docker.asc
+   EOF
+   ```
+
+3. Instale e inicie o Docker:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo systemctl enable --now docker
+   ```
+
+4. Permita que seu usuário execute os comandos Docker:
+
+   ```bash
+   sudo usermod -aG docker "$USER"
+   ```
+
+   **Saia da sessão do Ubuntu e entre novamente**, depois abra outro terminal. Essa permissão dá ao usuário privilégios equivalentes aos de administrador no computador. Se a instalação apresentar conflito com pacotes Docker antigos, consulte as [instruções oficiais](https://docs.docker.com/engine/install/ubuntu/).
+
+### Conferir a instalação
+
+No PowerShell (Windows) ou no terminal (Linux), execute:
+
+```text
+git --version
+docker compose version
+docker info
 ```
 
-Use this script instead of running `docker compose up` directly. It requests
-the shared database password without displaying or storing it, exports the
-connection only for that Compose session, and then starts the stack. To run in
-the background, pass `-d`:
+Os dois primeiros comandos devem mostrar versões, incluindo Docker Compose 2.20 ou superior. Se `docker info` mostrar erro, confira se o Docker está aberto. No Linux, confirme também `python3 --version`.
+
+O Docker prepara o Node.js, o Python do backend e as bibliotecas da aplicação. Você não precisa instalá-los separadamente.
+
+## 2. Baixar e iniciar o projeto
+
+1. No PowerShell (Windows) ou terminal (Linux), execute:
+
+   ```bash
+   git clone https://github.com/diegofa2004/proj-lab-eng-soft.git
+   cd proj-lab-eng-soft
+   ```
+
+   Se o GitHub pedir autenticação, use uma conta com acesso ao repositório. Se você já baixou o projeto, não precisa clonar novamente: use `cd` para entrar na pasta `proj-lab-eng-soft`.
+
+2. Inicie a aplicação com o comando do seu sistema:
+
+   **Windows (PowerShell):**
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\prd-up.ps1
+   ```
+
+   **Linux:**
+
+   ```bash
+   ./scripts/prd-up.sh -d
+   ```
+
+3. Quando aparecer `Database password:`, digite ou cole a **senha do banco fornecida pela equipe** e pressione Enter. **A senha aparece no terminal**: evite compartilhar a tela nesse momento. Ela não é salva em arquivo pelo script, mas a conexão fica no ambiente do container Docker.
+4. Aguarde o comando terminar. Na primeira vez, ele baixa e constrói as imagens e os modelos de recomendação; isso pode demorar alguns minutos.
+5. Abra **[http://localhost:3000](http://localhost:3000)** no navegador. A documentação da API está em [http://localhost:8000/docs](http://localhost:8000/docs).
+
+O programa usa o banco compartilhado da equipe em `64.181.185.118:30432`. Ao iniciar, o backend aplica as migrações pendentes nesse banco. As alterações feitas no site também ficam no banco compartilhado.
+
+## 3. Apresentar as funcionalidades
+
+1. Na página inicial, navegue por **Catalog**, **Popular** e **Top Rated**.
+2. Clique em **Sign in** e entre com a conta fornecida pela equipe. Para criar uma conta, use **Sign up**.
+3. Explore **For You**, **Library**, **Favorites** e **Friends**. Abra um livro disponível para mostrar o leitor, o progresso, as notas e as avaliações.
+4. Use **Write** e **Publish** para mostrar a escrita e a publicação. A publicação depende da permissão da conta e dos requisitos da obra.
+5. Pela página de assinatura no perfil, apresente o Premium e, depois, **Discover**. O pagamento é **simulado, sem cobrança real**; o checkout precisa estar habilitado e as recomendações dependem dos modelos. A conta deve ter 18 anos ou mais.
+6. Para mostrar a administração, entre com a conta de administrador e abra **[http://localhost:3000/admin](http://localhost:3000/admin)**. Mostre as páginas **Overview**, **Users**, **Books**, **Genres**, **Comments**, **Activity** e **Insights**.
+
+A conta administradora precisa ter pelo menos 18 anos. Cadastros, avaliações, assinaturas e ações administrativas alteram o banco compartilhado. Os arquivos EPUB ficam no computador: livros do servidor podem não abrir em uma instalação nova sem copiar seus arquivos.
+
+## 4. Parar ou iniciar novamente
+
+Para parar a aplicação, no terminal aberto na pasta do projeto:
 
 ```bash
-./scripts/dev-up.sh -d
-```
-
-The root file includes `infra/docker-compose.dev.yml`. On first startup, the
-backend generates a private JWT key in the `jwt-secret-dev` Docker volume.
-The first startup also downloads the local MiniLM embedding model and a
-MiniLM cross-encoder reranker into the persistent `recommender-models` Docker
-volume. Later starts reuse the files. Both models run locally and require no
-training. The reranker uses a quantized ONNX model on AVX2 CPUs and the standard
-ONNX model on other supported CPUs. Downloads run in a separate container; the
-API and model services do not need PyTorch. If a model download fails, retry
-the startup script and check the `recommender-model` logs; Premium text search
-is unavailable until the reranker is ready.
-
-The key survives container restarts and `docker compose down`; no local env
-file or manual setup is needed. To override it, set `JWT_SECRET_KEY` in your
-shell before running Compose.
-
-| Service | Local address |
-| --- | --- |
-| Frontend Next.js | http://localhost:3000 |
-| Backend FastAPI | http://localhost:8000 |
-| API documentation | http://localhost:8000/docs |
-| PostgreSQL compartilhado | 143.107.102.29:65432 |
-
-The backend uses Python 3.14 and starts the `app` application in
-`backend/app/main.py`. Dependencies are installed from
-`backend/requirements.txt`; a local `.venv` is not required to run containers.
-Changes in `backend/app` automatically restart the API, and the frontend runs
-with `next dev`.
-
-Compose connects the backend to the PostgreSQL compartilhado before starting the
-frontend. This configuration is for local development against the shared
-database.
-
-## Local production-mode preview
-
-To build and run the production images locally against the Oracle PostgreSQL server:
-
-```bash
-./scripts/prd-up.sh -d
-```
-
-The script connects by default to `64.181.185.118:30432`, database and user
-`livrusp`. The PostgreSQL service must be reachable on that public address and
-port; `postgres-service` is an internal Kubernetes hostname. The script prompts
-for the database password and displays it as entered;
-it does not write it to a local file. Docker retains the connection in the container environment.
-Set `DATABASE_URL` beforehand for non-interactive use. The frontend uses the
-standalone Next.js server and the backend runs without reload; code changes
-require running the script again to rebuild. This stack uses the same local
-ports and the same books, JWT and model volumes as the shared-database dev
-stack, so stop that stack first with `docker compose down`. The backend runs
-Alembic migrations against the configured database on startup. The books volume
-contains files from the local dev stack and must correspond to the target database.
-The first startup
-may download recommendation models.
-
-To follow logs or stop this stack:
-
-```bash
-docker compose -f infra/docker-compose.prd-local.yml logs -f
 docker compose -f infra/docker-compose.prd-local.yml down
 ```
 
-The production session cookie requires HTTPS, with browsers generally treating
-`http://localhost` as a secure context; use localhost for this preview.
+Para iniciar novamente, execute o comando de inicialização do seu sistema mostrado acima e informe a senha do banco. O comando também reconstrói as imagens para incluir mudanças no código.
 
-## Local database
+## Se algo der errado
 
-To run without the shared database, start the isolated local stack instead:
+- **A senha do banco foi recusada:** confirme-a com a equipe e execute o comando de inicialização novamente.
+- **Erro de conexão com o banco:** confira a internet e peça à equipe para verificar se o computador consegue acessar `64.181.185.118` na porta `30432`.
+- **Porta 3000 ou 8000 ocupada:** feche o outro programa ou container que usa a porta e inicie novamente.
+- **Não consigo entrar em `/admin`:** confirme se a conta tem permissão de administrador e idade cadastrada de pelo menos 18 anos.
+- **Premium mostra `Payment provider not configured`:** o checkout simulado está desativado no backend; não há pagamento real integrado.
+- **A aplicação não inicia ou as recomendações não carregam:** execute o comando abaixo e encaminhe a mensagem à equipe, sem compartilhar senhas:
 
-```bash
-./scripts/dev-up-local.sh -d
-```
-
-Omit `-d` to follow the logs. The first startup creates a separate PostgreSQL
-volume, runs migrations and restores the Gutenberg catalog in the background from the reviewed
-snapshot in `reports/`. It reuses EPUBs and covers from the existing
-`proj-lab-eng-soft_books-dev` volume when present, copying them into the local
-stack without modifying the originals. On a new machine, missing EPUBs are
-downloaded from a Gutenberg mirror, which can make the first startup much
-slower and requires internet access. The application starts while the catalog
-is being populated. Unavailable books are retried on the next startup. Missing
-covers are downloaded in the background and retried later if
-the mirror is unavailable. Snapshot descriptions are initially excerpts of up
-to 500 characters. The local stack attempts to retrieve complete Gutenberg
-synopses in the background without overwriting subsequent manual edits. This
-snapshot is not a full backup of the shared database.
-
-Local accounts, reading progress, subscriptions and publications are separate
-from the shared server and are not restored by the catalog snapshot. The local
-database and EPUB files persist across normal container restarts. The model
-cache is shared with the development stack to avoid downloading the models
-again; embeddings are generated for the local database as needed.
-
-To inspect or stop the local stack, use:
-
-```bash
-docker compose -p livrusp-local -f infra/docker-compose.dev.yml -f infra/docker-compose.local.yml logs -f backend
-docker compose -p livrusp-local -f infra/docker-compose.dev.yml -f infra/docker-compose.local.yml down
-```
-
-These Compose commands require `DATABASE_URL` to be set for interpolation;
-the launcher sets it automatically. To use them directly, run
-`export DATABASE_URL=postgresql+psycopg2://livrusp:livrusp_local_dev@db:5432/livrusp`
-in that terminal first. The local PostgreSQL credentials are for development
-only and the database is not exposed on a host port. Use `./scripts/dev-up.sh`
-to connect to the shared server as before; stop the local stack before switching
-because both use ports 3000 and 8000.
-
-## Administrator dashboard
-
-The public sign-up always creates a reader account. To use the administrator
-dashboard locally, register a separate account and explicitly promote it:
-
-```bash
-docker compose exec backend python -m app.seed --grant-admin YOUR_USERNAME
-```
-
-Sign in with that account to open `/admin`. The dashboard can search users and
-books, inspect a user's comments, suspend or restore non-administrator accounts,
-remove comments, and hide or restore books in the public catalog. Book removal
-is reversible: it does not delete EPUB files or reading history. The API checks
-administrator privileges for every action; hiding the dashboard from readers
-is not the security boundary.
-
-The development launcher asks for the shared PostgreSQL password without
-echoing or storing it. The host, port, user and database are configured in
-`infra/.env.dev`. The Next.js server receives `BACKEND_URL=http://backend:8000`.
-Use `localhost:8000` in the browser to access the API. The backend uses
-SQLAlchemy and one PostgreSQL session per request.
-
-## Database
-
-Alembic controls the schema. Pending migrations run automatically when the
-backend starts through Docker. To generate a migration after changing a
-SQLAlchemy model:
-
-```bash
-docker compose exec backend alembic revision --autogenerate -m "create books"
-```
-
-Review the generated file in `backend/alembic/versions/`. To apply migrations:
-
-```bash
-docker compose exec backend alembic upgrade head
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the new-feature skeleton, API
-conventions, and pull request checklist.
-
-To follow backend logs:
-
-```bash
-docker compose logs -f backend
-```
-
-After changing dependencies, rebuild images and renew the frontend anonymous
-dependency volumes. The named PostgreSQL volume is preserved:
-
-```bash
-./scripts/dev-up.sh --renew-anon-volumes
-```
-
-To stop and remove containers while preserving database data:
-
-```bash
-docker compose down
-```
-
-The backend Dockerfile also has a `production` stage that starts the API without
-automatic reload. To build and run only that image:
-
-```bash
-docker build --target production -t proj-lab-eng-soft-backend ./backend
-docker run --rm -p 127.0.0.1:8000:8000 proj-lab-eng-soft-backend
-```
-
-References: [FastAPI with Docker](https://fastapi.tiangolo.com/deployment/docker/),
-[Compose include](https://docs.docker.com/reference/compose-file/include/), and
-[startup order](https://docs.docker.com/compose/how-tos/startup-order/).
-
-## Production images
-
-For ARM64 images published to GHCR and the server deployment procedure, see
-[infra/DEPLOY-GHCR.md](infra/DEPLOY-GHCR.md).
+  ```bash
+  docker compose -f infra/docker-compose.prd-local.yml logs --tail 100
+  ```
